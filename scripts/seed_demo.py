@@ -11,6 +11,7 @@ Ne jamais lancer --reset sur une base contenant des données réelles.
 from __future__ import annotations
 
 import argparse
+import shutil
 import sys
 from datetime import date, timedelta
 from pathlib import Path
@@ -19,6 +20,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from sqlalchemy import func, select
 
+from db import checklists as chk
+from db import ged
 from db import services as svc
 from db.models import Actor, Case
 from db.session import (
@@ -30,6 +33,83 @@ from db.session import (
     session_scope,
     upgrade_schema,
 )
+
+
+def _pdf(title: str, body: str) -> bytes:
+    from fpdf import FPDF
+
+    from core.exports.bordereau import _find_font, _latin1
+
+    pdf = FPDF()
+    fonts = _find_font()
+    if fonts:
+        pdf.add_font("Body", "", fonts[0])
+        pdf.add_font("Body", "B", fonts[1])
+        family, clean = "Body", (lambda t: t)
+    else:
+        family, clean = "helvetica", _latin1
+    pdf.add_page()
+    pdf.set_font(family, "B", 14)
+    pdf.multi_cell(0, 9, clean(title), new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font(family, "", 11)
+    pdf.multi_cell(0, 6, clean("DOCUMENT FICTIF — DÉMONSTRATION\n\n" + body))
+    return bytes(pdf.output())
+
+
+def _docx(title: str, body: str) -> bytes:
+    import io
+
+    import docx
+
+    d = docx.Document()
+    d.add_heading(title, level=1)
+    d.add_paragraph("DOCUMENT FICTIF — DÉMONSTRATION")
+    d.add_paragraph(body)
+    buffer = io.BytesIO()
+    d.save(buffer)
+    return buffer.getvalue()
+
+
+def seed_documents(session, vc: Case, pr_notification, today: date) -> None:
+    d = lambda n: today - timedelta(days=n)  # noqa: E731
+    adj = {a.title: a for a in vc.adjustments}
+    tp, dep, tva = (adj["Prix de transfert — redevance de marque"], adj["Dépréciation de titres de participation"],
+                    adj["TVA déductible sur frais de siège"])
+    ged.add_document(session, vc, "proposition_rectification.pdf",
+                     _pdf("Proposition de rectification n° 3924 (fictive)",
+                          "Rehaussement au titre de l'article 57 du CGI : redevance de marque versée à une société "
+                          "liée. Dépréciation de titres de participation non justifiée (art. 39, 1-5°). TVA "
+                          "déductible sur frais de siège (art. 271)."),
+                     title="Proposition de rectification (3924)", category="notification_admin", user="Démo",
+                     phase="3_PR_RECUE", document_date=d(24), adjustment_ids=[tp.id, dep.id, tva.id],
+                     notification=pr_notification)
+    convention = ged.add_document(session, vc, "convention_licence.docx",
+                                  _docx("Convention de licence de marque intragroupe",
+                                        "Redevance de 3 % du chiffre d'affaires net, prix de pleine concurrence "
+                                        "établi par une étude de comparables."),
+                                  title="Convention de licence de marque 2019", category="justificatif",
+                                  user="Démo", phase="3_PR_RECUE", document_date=date(2019, 1, 2),
+                                  adjustment_ids=[tp.id])
+    etude = ged.add_document(session, vc, "etude_comparables.pdf",
+                             _pdf("Étude de comparables — redevances de marque",
+                                  "Échantillon de 14 contrats de licence ; intervalle interquartile 2,1 % – 4,0 %."),
+                             title="Étude de comparables (redevances)", category="justificatif", user="Démo",
+                             phase="3_PR_RECUE", document_date=date(2022, 6, 30), adjustment_ids=[tp.id])
+    ged.add_document(session, vc, "note_risque.docx",
+                     _docx("Note interne — analyse du risque", "Probabilité de succès moyenne sur la redevance."),
+                     title="Analyse interne du risque prix de transfert", category="analyse_interne", user="Démo",
+                     phase="3_PR_RECUE", document_date=d(10), adjustment_ids=[tp.id])
+    for a in (tp, dep, tva):
+        chk.generate_for_adjustment(session, a, owner="Juriste fiscal", today=today)
+    for item in tp.checklist_items:
+        if item.label.startswith("Conventions intragroupe"):
+            chk.link_document(item, convention)
+        if item.label.startswith("Études de comparables"):
+            chk.link_document(item, etude)
+            chk.set_status(item, "validee")
+    ged.create_exhibit_list(session, vc, title="Pièces communiquées au soutien des observations",
+                            recipient="Administration (service vérificateur)", produced_on=d(2),
+                            document_ids=[convention.id, etude.id], user="Démo")
 
 
 def seed(session, today: date) -> None:
@@ -50,8 +130,9 @@ def seed(session, today: date) -> None:
                          external_counsel="Cabinet fictif", serious_irregularities=False, abuse_of_law=False)
     svc.record_notification(session, vc, "AVIS_VERIFICATION", received_on=d(160), confirmed=True, user="Démo")
     svc.record_notification(session, vc, "PREMIERE_INTERVENTION", received_on=d(140), confirmed=True, user="Démo")
-    svc.record_notification(session, vc, "PROPOSITION_RECTIFICATION", received_on=d(20), confirmed=True, user="Démo",
-                            delivery_mode="lrar", first_presentation_on=d(21), issued_on=d(24))
+    pr_notification, _ = svc.record_notification(
+        session, vc, "PROPOSITION_RECTIFICATION", received_on=d(20), confirmed=True, user="Démo",
+        delivery_mode="lrar", first_presentation_on=d(21), issued_on=d(24))
     svc.add_adjustment(session, vc, "Prix de transfert — redevance de marque", tax="IS", fiscal_year="2022",
                        legal_basis="CGI art. 57", duties=1_250_000, interest=120_000, penalty_rate=40,
                        penalties=500_000, success_probability="moyenne", status="Maintenu (PR)")
@@ -63,6 +144,7 @@ def seed(session, today: date) -> None:
                        success_probability="faible", status="Maintenu (PR)")
     session.add(Actor(case=vc, role="Vérificateur", name="Vérificateur fictif", organisation="DVNI"))
     session.add(Actor(case=vc, role="Inspecteur principal", name="Inspecteur fictif", organisation="DVNI"))
+    seed_documents(session, vc, pr_notification, today)
 
     # 2. Examen de comptabilité : avis reçu il y a 5 jours
     ec = svc.create_case(session, entity=services_co, reference="EC-2026-02",
@@ -103,8 +185,10 @@ def main() -> int:
     args = parser.parse_args()
 
     url = database_url()
-    if args.reset and url == f"sqlite:///{DEFAULT_DB_PATH}" and DEFAULT_DB_PATH.exists():
-        DEFAULT_DB_PATH.unlink()
+    if args.reset and url == f"sqlite:///{DEFAULT_DB_PATH}":
+        DEFAULT_DB_PATH.unlink(missing_ok=True)
+        if ged.uploads_dir() == DEFAULT_DB_PATH.parents[1] / "uploads":
+            shutil.rmtree(ged.uploads_dir(), ignore_errors=True)
     upgrade_schema(url)
     factory = make_session_factory(make_engine(url))
     current_user.set("Démonstration")

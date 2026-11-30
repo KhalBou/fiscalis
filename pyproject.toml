@@ -32,9 +32,14 @@ ignore_missing_imports = true
 check_untyped_defs = true
 files = ["core"]
 
+[[tool.mypy.overrides]]
+module = ["numpy.*", "PIL.*", "fpdf.*", "pdfplumber.*", "pdfminer.*", "pypdfium2.*", "docx.*"]
+follow_imports = "skip"
+
 [tool.ruff.lint.isort]
 known-third-party = ["alembic"]
 
 [tool.ruff.lint.per-file-ignores]
 "ui/theme.py" = ["E501"]
 "app_pages/*.py" = ["SIM117"]
+"ui/*.py" = ["SIM117"]

@@ -8,9 +8,11 @@ import streamlit as st
 
 from core.deadlines import calendar_fr as cal
 from core.workflow import PROCEDURE_LABELS, RECOVERY_TRACK, phase, stepper
+from db import checklists as chk
 from db import services as svc
 from db.models import Actor, Adjustment, Case, Deadline
 from ui import components as ui
+from ui.case_ged import render as render_ged_tab
 from ui.state import db, today
 
 TODAY = today()
@@ -159,10 +161,12 @@ with db() as session:
     with tabs[2]:
         st.caption("Suivi détaillé par phase (PR, réponse, commission, AMR, réclamation, jugement) et alertes de "
                    "cohérence : itération 4.")
-        cols = ["title", "tax", "fiscal_year", "legal_basis", "duties", "interest", "penalty_rate", "penalties",
-                "position", "success_probability", "status"]
+        lib = chk.library()
+        cols = ["title", "nature_code", "tax", "fiscal_year", "legal_basis", "duties", "interest", "penalty_rate",
+                "penalties", "position", "success_probability", "status"]
         df = pd.DataFrame([{c: getattr(a, c) for c in ["id", *cols]} for a in case.adjustments],
                           columns=["id", *cols])
+        df["nature_code"] = [lib.labels.get(c, "") if c else "" for c in df["nature_code"]]
         for c in ("duties", "interest", "penalties", "penalty_rate"):
             df[c] = pd.to_numeric(df[c], errors="coerce")
         edited = st.data_editor(
@@ -170,6 +174,8 @@ with db() as session:
             column_config={
                 "id": None,
                 "title": st.column_config.TextColumn("Chef de redressement", required=True),
+                "nature_code": st.column_config.SelectboxColumn("Nature", options=["", *lib.labels.values()],
+                                                                help="Détermine les pièces à fournir"),
                 "tax": st.column_config.SelectboxColumn("Impôt", options=["IS", "TVA", "RAS", "CVAE", "IR", "Autre"]),
                 "fiscal_year": st.column_config.TextColumn("Exercice"),
                 "legal_basis": st.column_config.TextColumn("Base légale invoquée"),
@@ -189,6 +195,9 @@ with db() as session:
                 if not row.get("title"):
                     continue
                 values = {c: (None if pd.isna(row[c]) else row[c]) for c in cols}
+                label_to_code = {v: k for k, v in lib.labels.items()}
+                values["nature_code"] = label_to_code.get(values["nature_code"] or "") or (
+                    lib.suggest(values["title"], values["legal_basis"]))
                 if values["position"] is None:
                     values["position"] = "conteste"
                 if pd.notna(row.get("id")):
@@ -220,12 +229,7 @@ with db() as session:
 
     # ------------------------------------------------------------------ Pièces, courriers
     with tabs[4]:
-        st.info("La GED (dépôt, classement par phase et par chef, recherche plein texte, bordereau numéroté) arrive "
-                "à l'itération 2.", icon=":material/description:")
-        notifs = sorted(case.notifications, key=lambda n: n.received_on or TODAY, reverse=True)
-        for n in notifs:
-            state = "confirmée" if n.reception_confirmed else "à confirmer"
-            st.caption(f"{cal.format_date_fr(n.received_on) if n.received_on else '—'} · {n.title} · réception {state}")
+        render_ged_tab(case.id, TODAY, settings.user_name)
     with tabs[5]:
         st.info("Les modèles de courriers (prorogation, observations, saisine de la commission, réclamation avec "
                 "sursis…) arrivent à l'itération 5.", icon=":material/edit_document:")

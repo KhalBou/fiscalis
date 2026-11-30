@@ -35,9 +35,16 @@ core/deadlines/         moteur de délais en Python pur
   rules.py              schéma Pydantic + chargement de rules/delais.yaml
   engine.py             calcul : date légale, variantes, date prudente, date de sécurité
 core/workflow.py        phases de procédure et transitions déclenchées par les notifications
+core/documents.py       GED : catégories, SHA-256, extraction de texte, requêtes FTS5 sûres, aperçu PDF
+core/checklist.py       bibliothèque des pièces par nature de chef, dates cibles
+core/exports/           exports (bordereau de pièces .docx / PDF)
 db/                     SQLAlchemy 2.x (models.py, session.py) + journal d'audit ; Alembic
-rules/                  référentiels YAML éditables (délais, types de notification)
-ui/                     theme.py (CSS, palette, animations) et components.py (cartes, badges…)
+  services.py           dossiers, notifications, génération des échéances, paramètres
+  ged.py                dépôt, versions, intégrité, recherche plein texte, bordereaux
+  checklists.py         pièces à fournir ; referentials.py : édition des YAML avec historique
+rules/                  référentiels YAML éditables (délais, pièces par chef, types de notification)
+ui/                     theme.py, components.py, ged_widgets.py, case_ged.py, state.py
+uploads/                fichiers déposés (par dossier et empreinte) — jamais versionné
 scripts/                seed_demo.py (données fictives), puis daily_digest.py (itération 5)
 tests/                  pytest ; tests/test_deadlines.py = cas de test juridiques obligatoires
 ```
@@ -48,7 +55,13 @@ tests/                  pytest ; tests/test_deadlines.py = cas de test juridique
   métier (« Proposition de rectification », jamais « document type PR »).
 - Dates : `datetime.date`, fuseau Europe/Paris. Délais en mois de quantième à quantième
   (`relativedelta` : sans quantième identique, dernier jour du mois).
-- Base SQLite dans `data/` (jamais versionnée). Migrations Alembic pour tout changement de schéma.
+- Base SQLite dans `data/`, fichiers dans `uploads/` (jamais versionnés). Migrations Alembic pour tout
+  changement de schéma ; l'index plein texte `documents_fts` (FTS5) est géré hors ORM.
+- Variables d'environnement : `FISCALIS_DATABASE_URL`, `FISCALIS_UPLOADS_DIR`, `FISCALIS_RULES_DIR`.
+- Dans les pages, ne jamais utiliser un dossier nommé `pages/` (navigation automatique de Streamlit) :
+  les pages vivent dans `app_pages/`.
+- Pièces « Analyses internes et consultations » : confidentielles par défaut (secret professionnel) ;
+  leur inclusion dans un bordereau exige une confirmation expresse.
 - Charte : fond `#FAFAF7`, cartes blanches bordure `#E7E5E0` rayon 12 px ; bleu encre `#1F2A44` ;
   accent unique bordeaux `#7A2E3A` ; statuts uniquement : sauge `#5B8C6B`, ambre `#C08A2E`,
   brique `#B23B3B`. Inter + Source Serif 4. Icônes Material Symbols, **pas d'emojis dans l'UI**.

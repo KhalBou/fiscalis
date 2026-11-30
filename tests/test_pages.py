@@ -16,6 +16,7 @@ def demo_db(tmp_path_factory):
     db_path = tmp_path_factory.mktemp("db") / "demo.db"
     mp = pytest.MonkeyPatch()
     mp.setenv("FISCALIS_DATABASE_URL", f"sqlite:///{db_path}")
+    mp.setenv("FISCALIS_UPLOADS_DIR", str(db_path.parent / "uploads"))
     from db.session import current_user, make_engine, make_session_factory, session_scope, upgrade_schema
     from scripts.seed_demo import seed
 
@@ -70,3 +71,27 @@ def test_parcours_nouvelle_notification_apercu():
     at.checkbox[-1].check().run()
     generate = next(b for b in at.button if b.label == "Générer les échéances")
     assert not generate.disabled
+
+
+@pytest.mark.parametrize("view", ["Arborescence", "Pièces à fournir", "Bordereaux", "Déposer"])
+def test_fiche_dossier_onglet_pieces(view):
+    at = _run("app_pages/case_detail.py", id="1")
+    at.segmented_control(key="ged_view").set_value(view).run()
+    assert not at.exception, at.exception
+
+
+def test_recherche_plein_texte_page():
+    at = _run("app_pages/documents.py")
+    at.text_input[0].input("comparables").run()
+    assert not at.exception, at.exception
+    captions = [c.value for c in at.caption]
+    hit = next(c for c in captions if "pièce(s) correspondant" in c)
+    assert not hit.startswith("0 "), hit
+
+
+def test_parametres_edition_referentiels():
+    at = _run("app_pages/settings.py")
+    validate = next(b for b in at.button if b.label == "Valider sans enregistrer")
+    validate.click().run()
+    assert not at.exception, at.exception
+    assert any("Contenu valide" in m.value for m in at.success)

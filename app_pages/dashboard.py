@@ -8,6 +8,7 @@ import streamlit as st
 
 from core.deadlines import calendar_fr as cal
 from core.deadlines.engine import DeadlineStatus, days_left
+from db import checklists as chk
 from db import services as svc
 from ui import components as ui
 from ui.state import db, open_case, today
@@ -34,6 +35,8 @@ with db() as session:
     breakdown = svc.stake_breakdown(cases)
     total_stake = sum(svc.case_stake(c)["total"] for c in cases)
     pending_rows = [(n.id, n.case.reference, n.title) for n in pending]
+    late_items = [(i.target_date, i.label, i.case.reference, i.adjustment.title if i.adjustment else None,
+                   i.case_id) for i in chk.overdue_items(session, TODAY)]
     n_cases = len(cases)
 
 limits = [r for r in rows if r["kind"] == "limite" and not r["done"] and r["display"] is not None]
@@ -81,7 +84,15 @@ with left:
         items.append(ui.deadline_row(None, f"Date de réception à confirmer : {title}", f"{ref} · aucune échéance "
                                      "calculée tant que la date n'est pas confirmée", TODAY,
                                      right_html=ui.badge("À confirmer", "warn")))
-    ui.rows_container(items, "Rien d'urgent : aucune échéance à 7 jours ni notification en attente.")
+    for target, label, ref, chef, _cid in late_items[:10]:
+        items.append(ui.deadline_row(target, f"Pièce en retard : {label}",
+                                     f"{ref}" + (f" · {chef}" if chef else "") + " · date cible dépassée", TODAY,
+                                     right_html=ui.badge("Pièce non reçue", "warn")))
+    if len(late_items) > 10:
+        items.append(ui.deadline_row(None, f"… et {len(late_items) - 10} autre(s) pièce(s) en retard",
+                                     "Voir l'onglet Pièces des dossiers", TODAY, done=True))
+    ui.rows_container(items, "Rien d'urgent : aucune échéance à 7 jours, aucune pièce en retard ni notification "
+                             "en attente.")
     if pending_rows and st.button("Confirmer les dates en attente", icon=":material/fact_check:"):
         st.switch_page("app_pages/new_notification.py")
 

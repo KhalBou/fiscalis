@@ -11,6 +11,7 @@ import streamlit as st
 from core.deadlines import calendar_fr as cal
 from core.deadlines.engine import compute_for_trigger
 from core.workflow import DIRECTION_LABELS, Direction
+from db import ged
 from db import services as svc
 from db.models import Case, Notification
 from ui import components as ui
@@ -134,6 +135,11 @@ if type_code:
             help=f"Minimum légal : {rule.duree.minimum} {rule.duree.unite.value}." if rule.duree.minimum else None,
         ))
     notes = st.text_area("Observations", height=70, placeholder="Signataire, références, points d'attention…")
+    attachment = st.file_uploader(
+        "Courrier numérisé (facultatif)", type=["pdf", "docx", "png", "jpg", "jpeg"],
+        help="Classé automatiquement dans la GED du dossier, catégorie « Notifications de l'administration » ou "
+             "« Courriers de la société », phase atteinte. L'analyse automatique du courrier arrive à l'itération 3.",
+    )
     if received_on:
         step = 3
 
@@ -199,6 +205,14 @@ if type_code:
                 first_presentation_on=first_presentation, notes=notes or None,
                 duration_overrides=duration_overrides or None,
             )
+            if attachment is not None:
+                category = "notification_admin" if ntype.sens.value == "recue" else "courrier_societe"
+                try:
+                    ged.add_document(session, case, attachment.name, attachment.getvalue(),
+                                     title=notif.title or ntype.libelle, category=category, user=settings.user_name,
+                                     document_date=issued_on or received_on, notification=notif)
+                except svc.ServiceError as exc:
+                    st.warning(str(exc))
             if irregular:
                 svc.add_event(session, case, first_presentation or TODAY, "alerte",
                               "Alerte de régularité de la notification", "Pli retourné : notification à analyser.",

@@ -34,5 +34,9 @@ ruff check . && mypy
 - **Itération 1 (socle)** : moteur de délais et référentiel sourcé, workflow des phases, base de
   données avec journal d'audit, tableau de bord, dossiers, fiche dossier, saisie manuelle des
   notifications avec validation obligatoire de la date de réception, liste des échéances, thème.
-- Itérations suivantes : GED et pièces (2), analyse de notification (3), chefs de redressement et
-  calculateurs (4), courriers, ICS, digest e-mail, authentification et Dockerfile (5).
+- **Itération 2 (GED et pièces)** : dépôt avec empreinte SHA-256, versions et vérification
+  d'intégrité, arborescence Phase / Catégorie / Chef, recherche plein texte (FTS5, sans accents),
+  aperçu PDF local, bibliothèque des pièces par nature de chef et checklists calées sur les
+  échéances, bordereaux numérotés (Word et PDF), édition des référentiels avec historique.
+- Itérations suivantes : analyse de notification (3), chefs de redressement et calculateurs (4),
+  courriers, ICS, digest e-mail, authentification et Dockerfile (5).

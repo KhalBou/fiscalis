@@ -4,7 +4,9 @@ import pandas as pd
 import streamlit as st
 
 from core.deadlines import calendar_fr as cal
+from db import referentials as refs
 from db import services as svc
+from db.models import RuleRevision
 from ui import components as ui
 from ui.state import db
 
@@ -13,7 +15,7 @@ ui.page_header("Paramètres", "Fiscalis", action=False)
 with db() as session:
     settings = svc.get_settings(session)
 
-tab_general, tab_rules = st.tabs(["Général", "Référentiel des délais"])
+tab_general, tab_rules, tab_edit = st.tabs(["Général", "Référentiel des délais", "Édition des référentiels"])
 
 with tab_general:
     with st.form("settings"):
@@ -28,6 +30,10 @@ with tab_general:
                                    default=settings.reminder_days)
         imminent = c2.number_input("Seuil « imminente » (jours)", min_value=1, max_value=30,
                                    value=settings.imminent_days)
+        checklist_margin = c1.number_input("Marge des pièces à fournir (jours ouvrés)", min_value=0, max_value=60,
+                                           value=settings.checklist_margin,
+                                           help="Date cible d'une pièce = date de sécurité de l'échéance moins cette "
+                                                "marge.")
         st.toggle("Analyse assistée par IA", value=False, disabled=True,
                   help="Désactivée. Disponible à l'itération 3, uniquement sur action explicite, et désactivable "
                        "globalement : les données couvertes par le secret ne quittent pas le serveur sans votre "
@@ -38,12 +44,13 @@ with tab_general:
                 svc.save_setting(session, "safety_margin", int(margin))
                 svc.save_setting(session, "reminder_days", sorted(reminders, reverse=True))
                 svc.save_setting(session, "imminent_days", int(imminent))
+                svc.save_setting(session, "checklist_margin", int(checklist_margin))
             st.toast("Paramètres enregistrés (modification tracée au journal d'audit).", icon=":material/check:")
 
 with tab_rules:
     rules = svc.rules()
     st.caption(f"Référentiel version {rules.version}, mis à jour le {cal.format_date_fr(rules.mis_a_jour_le)}. "
-               "Édition dans l'application et historique des modifications : itération 2. Décisions de computation : "
+               "Modification : onglet « Édition des référentiels ». Décisions de computation : "
                "docs/DECISIONS_JURIDIQUES.md.")
     data = [{
         "Identifiant": r.id,
@@ -62,3 +69,56 @@ with tab_rules:
     if only_unconfirmed:
         df = df[df["Statut"] == "à confirmer"]
     st.dataframe(df, hide_index=True, use_container_width=True)
+
+with tab_edit:
+    st.warning("Toute modification est validée (aucune règle sans source datée), exige un commentaire et est "
+               "historisée. Vérifiez la source sur Légifrance ou le BOFiP avant de modifier un délai.",
+               icon=":material/gavel:")
+    file_name = st.selectbox("Référentiel", list(refs.REFERENTIALS),
+                             format_func=lambda f: f"{refs.REFERENTIALS[f].label} ({f})")
+    current = refs.read(file_name)
+    content = st.text_area("Contenu YAML", value=current, height=480, key=f"yaml_{file_name}")
+    comment = st.text_input("Motif de la modification (obligatoire)",
+                            placeholder="Ex. : report appliqué après vérification de Cass. civ. 3e 29/11/2000")
+    c1, c2, _ = st.columns([1, 1, 2])
+    if c1.button("Valider sans enregistrer", icon=":material/rule:"):
+        error = refs.validate(file_name, content)
+        if error:
+            st.error(error)
+        else:
+            st.success("Contenu valide.")
+            if file_name == "delais.yaml" and content != current:
+                changes = refs.changed_rules(current, content)
+                st.caption(" · ".join(f"{k} : {', '.join(v)}" for k, v in changes.items() if v))
+    if c2.button("Enregistrer", type="primary", icon=":material/save:"):
+        try:
+            with db() as session:
+                refs.save(session, file_name, content, comment=comment, user=settings.user_name)
+        except svc.ServiceError as exc:
+            st.error(str(exc))
+        else:
+            st.toast("Référentiel enregistré ; les prochains calculs l'utilisent.", icon=":material/check:")
+            st.rerun()
+    if content != current:
+        with st.expander("Différences avec la version enregistrée"):
+            st.code(refs.unified_diff(current, content, file_name) or "(aucune)", language="diff")
+
+    st.markdown("#### Historique des modifications")
+    with db() as session:
+        revisions = [(r.id, r.at, r.user, r.file_name, r.comment, r.content_before, r.content_after)
+                     for r in refs.history(session)]
+    if not revisions:
+        st.caption("Aucune modification enregistrée depuis l'application.")
+    for rev_id, at, user, fname, rev_comment, before, after in revisions:
+        with st.expander(f"N° {rev_id} · {at:%d/%m/%Y %H:%M} · {user} · {fname}"):
+            st.markdown(rev_comment)
+            st.code(refs.unified_diff(before, after, fname), language="diff")
+            if st.button("Rétablir l'état antérieur à cette modification", key=f"restore_{rev_id}"):
+                try:
+                    with db() as session:
+                        refs.restore(session, session.get(RuleRevision, rev_id), user=settings.user_name)
+                except svc.ServiceError as exc:
+                    st.error(str(exc))
+                else:
+                    st.toast("État antérieur rétabli (modification tracée).", icon=":material/history:")
+                    st.rerun()
