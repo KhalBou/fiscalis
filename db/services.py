@@ -90,6 +90,7 @@ class AppSettings:
     safety_margin: int = 5  # jours ouvrés
     reminder_days: list[int] = field(default_factory=lambda: [30, 15, 7, 3, 1])
     imminent_days: int = 7
+    checklist_margin: int = 5  # jours ouvrés entre la date cible des pièces et la date de sécurité
     ai_enabled: bool = False  # IA désactivée par défaut (règle n° 4)
     user_name: str = "Utilisateur"
 

@@ -1,0 +1,94 @@
+# Bibliothèque des pièces à réunir par nature de chef de redressement.
+# Éditable dans l'application (Paramètres > Référentiels) ; chaque modification est historisée.
+#
+# code       : identifiant de la nature (rattachée au chef de redressement)
+# libelle    : intitulé affiché
+# mots_cles  : termes recherchés dans l'intitulé et la base légale du chef (sans accents ni casse)
+#              pour proposer automatiquement la nature
+# pieces     : liste des pièces à réunir
+
+version: 1
+mis_a_jour_le: 2026-11-30
+
+natures:
+  - code: prix_transfert
+    libelle: "Prix de transfert (CGI art. 57)"
+    mots_cles: ["prix de transfert", "art. 57", "article 57", "redevance", "management fees", "refacturation",
+                "intragroupe", "transfert indirect", "pleine concurrence"]
+    pieces:
+      - "Documentation prix de transfert (master file et local file, LPF L. 13 AA)"
+      - "Conventions intragroupe applicables aux exercices contrôlés"
+      - "Études de comparables et analyses fonctionnelles"
+      - "Clés de répartition des refacturations et calculs détaillés"
+      - "Factures intragroupe"
+      - "Preuves de la réalité des services (livrables, feuilles de temps, échanges de courriels)"
+      - "Déclaration pays par pays (CbCR)"
+      - "Accords préalables de prix (APP) et rescrits éventuels"
+
+  - code: acte_anormal
+    libelle: "Charges non déductibles et acte anormal de gestion"
+    mots_cles: ["acte anormal", "anormal de gestion", "charges non deductibles", "interet de l'entreprise",
+                "liberalite", "renonciation a recette", "abandon de creance", "art. 39"]
+    pieces:
+      - "Contrats et conventions à l'origine de la charge"
+      - "Factures et justificatifs de paiement"
+      - "Justification de l'intérêt de l'entreprise (note de contexte, contreparties obtenues)"
+      - "Procès-verbaux des organes sociaux (conseil, assemblée)"
+
+  - code: provisions
+    libelle: "Provisions et dépréciations (CGI art. 39, 1-5°)"
+    mots_cles: ["provision", "depreciation", "art. 39, 1-5", "39-1-5", "perte probable", "titres de participation"]
+    pieces:
+      - "Tests de dépréciation et méthodologie retenue"
+      - "Rapports d'experts et évaluations"
+      - "Hypothèses du business plan et données prévisionnelles"
+      - "Procès-verbal d'arrêté des comptes"
+      - "Relevé des provisions (CGI ann. III, art. 38)"
+
+  - code: integration_fiscale
+    libelle: "Intégration fiscale (CGI art. 223 A et s.)"
+    mots_cles: ["integration fiscale", "223 a", "groupe fiscal", "perimetre", "tete de groupe", "neutralisation",
+                "deficit d'ensemble"]
+    pieces:
+      - "Convention d'intégration fiscale"
+      - "Liste des sociétés du périmètre et options déposées"
+      - "États 2058-A, 2058-B et 2058-C par société"
+      - "Suivi des déficits et des neutralisations"
+
+  - code: tva
+    libelle: "TVA (déductions, autoliquidation, territorialité)"
+    mots_cles: ["tva", "taxe sur la valeur ajoutee", "deduction", "autoliquidation", "territorialite",
+                "intracommunautaire", "art. 271", "art. 283", "exoneration"]
+    pieces:
+      - "Factures et vérification des mentions obligatoires"
+      - "Preuves du transport ou de la livraison"
+      - "Contrats et bons de commande"
+      - "Déclarations d'échanges de biens et déclarations européennes de services"
+      - "Déclarations et relevés de TVA de la période"
+
+  - code: retenue_source
+    libelle: "Retenues à la source et conventions fiscales"
+    mots_cles: ["retenue a la source", "convention fiscale", "beneficiaire effectif", "art. 119 bis", "art. 182 b",
+                "dividendes", "redevances versees", "residence fiscale"]
+    pieces:
+      - "Attestations de résidence fiscale des bénéficiaires"
+      - "Formulaires conventionnels"
+      - "Contrats à l'origine des versements"
+      - "Preuves de la qualité de bénéficiaire effectif"
+
+  - code: abus_de_droit
+    libelle: "Abus de droit (LPF L. 64)"
+    mots_cles: ["abus de droit", "l. 64", "l64", "montage", "but exclusivement fiscal", "fictif"]
+    pieces:
+      - "Documentation de la substance économique des entités et opérations"
+      - "Chronologie détaillée de l'opération"
+      - "Démonstration des motifs non fiscaux (notes, présentations, procès-verbaux contemporains)"
+
+  - code: penalites
+    libelle: "Pénalités (manquement délibéré, CGI art. 1729)"
+    mots_cles: ["manquement delibere", "1729", "manoeuvres frauduleuses", "majoration de 40", "majoration de 80",
+                "mauvaise foi"]
+    pieces:
+      - "Éléments démontrant la bonne foi"
+      - "Consultations obtenues avant les déclarations"
+      - "Positions publiques de l'administration (BOFiP, rescrits) sur lesquelles la société s'est appuyée"
