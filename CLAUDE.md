@@ -29,7 +29,7 @@ Toute question juridique ambiguë (point de départ, délai franc, report) est p
 
 ```
 app.py                  point d'entrée : thème, navigation (st.navigation / st.Page), pied de page
-pages/                  une page Streamlit par écran ; aucune règle métier ici
+app_pages/              une page Streamlit par écran ; aucune règle métier ici
 core/deadlines/         moteur de délais en Python pur
   calendar_fr.py        jours fériés (France métropolitaine), jours ouvrés, report
   rules.py              schéma Pydantic + chargement de rules/delais.yaml

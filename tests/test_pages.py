@@ -1,0 +1,72 @@
+"""Tests de fumée des pages Streamlit (AppTest) sur une base de démonstration temporaire."""
+
+from datetime import date, timedelta
+from pathlib import Path
+
+import pytest
+from streamlit.testing.v1 import AppTest
+
+APP_DIR = Path(__file__).resolve().parents[1]
+PAGES = ["app_pages/dashboard.py", "app_pages/cases.py", "app_pages/deadlines.py", "app_pages/new_notification.py",
+         "app_pages/settings.py", "app_pages/documents.py", "app_pages/calculators.py"]
+
+
+@pytest.fixture(scope="module", autouse=True)
+def demo_db(tmp_path_factory):
+    db_path = tmp_path_factory.mktemp("db") / "demo.db"
+    mp = pytest.MonkeyPatch()
+    mp.setenv("FISCALIS_DATABASE_URL", f"sqlite:///{db_path}")
+    from db.session import current_user, make_engine, make_session_factory, session_scope, upgrade_schema
+    from scripts.seed_demo import seed
+
+    upgrade_schema()
+    current_user.set("Tests")
+    with session_scope(make_session_factory(make_engine())) as session:
+        seed(session, date.today())
+    yield
+    mp.undo()
+
+
+def _run(path, **query):
+    at = AppTest.from_file(str(APP_DIR / path), default_timeout=30)
+    for k, v in query.items():
+        at.query_params[k] = v
+    at.run()
+    return at
+
+
+@pytest.mark.parametrize("path", PAGES)
+def test_page_sans_exception(path):
+    at = _run(path)
+    assert not at.exception, at.exception
+
+
+def test_fiche_dossier():
+    at = _run("app_pages/case_detail.py", id="1")
+    assert not at.exception, at.exception
+    assert any("Vérification de comptabilité" in m.value for m in at.markdown)
+
+
+def test_confirmation_exige_la_case_a_cocher():
+    at = _run("app_pages/new_notification.py")
+    confirm_buttons = [b for b in at.button if b.label == "Confirmer"]
+    assert confirm_buttons, "notification en attente attendue dans la démo"
+    confirm_buttons[0].click().run()
+    assert any("Cochez la case" in e.value for e in at.error)
+
+
+def test_parcours_nouvelle_notification_apercu():
+    at = _run("app_pages/new_notification.py")
+    at.selectbox[0].select_index(0)  # premier dossier
+    at.selectbox[1].set_value("AVIS_MISE_EN_RECOUVREMENT").run()
+    assert not at.exception, at.exception
+    mode = next(sb for sb in at.selectbox if sb.label == "Mode de notification")
+    mode.set_value("main_propre").run()
+    reception = next(d for d in at.date_input if d.label == "Date de réception ou de remise")
+    reception.set_value(date.today() - timedelta(days=3)).run()
+    assert not at.exception, at.exception
+    generate = next(b for b in at.button if b.label == "Générer les échéances")
+    assert generate.disabled  # la confirmation n'est pas cochée
+    at.checkbox[-1].check().run()
+    generate = next(b for b in at.button if b.label == "Générer les échéances")
+    assert not generate.disabled

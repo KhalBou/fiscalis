@@ -53,6 +53,7 @@ SATISFIED_BY: dict[str, tuple[str, ...]] = {
 
 # Délais de l'administration devenus sans objet à la réception de sa réponse
 ANSWERED_BY: dict[str, tuple[str, ...]] = {
+    "PREMIERE_INTERVENTION": ("AVIS_VERIF_DELAI",),
     "REPONSE_AUX_OBSERVATIONS": ("REPONSE_ADMIN_PME",),
     "PROPOSITION_RECTIFICATION": ("EXAMEN_PR_ADMIN", "DUREE_VERIF_PME"),
     "DECISION_REJET_RECLAMATION": ("DECISION_ADMIN", "DECISION_ADMIN_PROROGEE"),
