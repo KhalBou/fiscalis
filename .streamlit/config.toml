@@ -1,0 +1,44 @@
+[server]
+maxUploadSize = 50
+enableXsrfProtection = true
+headless = true
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+showSidebarNavigation = true
+
+[theme]
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
+headingFont = "'Source Serif 4':https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap"
+baseRadius = "12px"
+buttonRadius = "10px"
+showSidebarBorder = true
+chartCategoricalColors = ["#1F2A44", "#7A2E3A", "#5B8C6B", "#C08A2E", "#8A93A6", "#B23B3B"]
+
+[theme.light]
+base = "light"
+primaryColor = "#7A2E3A"
+backgroundColor = "#FAFAF7"
+secondaryBackgroundColor = "#F2F1EC"
+textColor = "#1F2A44"
+borderColor = "#E7E5E0"
+linkColor = "#7A2E3A"
+
+[theme.light.sidebar]
+backgroundColor = "#F4F3EE"
+
+[theme.dark]
+base = "dark"
+primaryColor = "#B5566A"
+backgroundColor = "#14171F"
+secondaryBackgroundColor = "#1C2130"
+textColor = "#E6E4DF"
+borderColor = "#2C3344"
+linkColor = "#D98C99"
+chartCategoricalColors = ["#9FB0D6", "#C9707F", "#7FB08E", "#D9A54A", "#A7A9B0", "#E06C6C"]
+
+[theme.dark.sidebar]
+backgroundColor = "#181C27"
