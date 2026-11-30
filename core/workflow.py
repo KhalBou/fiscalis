@@ -113,6 +113,7 @@ class NotificationType(BaseModel):
     date_saisie: str
     phase: str | None = None
     imprimes: list[str] = []
+    mots_cles: list[str] = []
 
     @model_validator(mode="after")
     def _known_phase(self) -> NotificationType:
