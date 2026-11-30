@@ -92,6 +92,8 @@ class Notification(TimestampMixin, Base):
     file_path: Mapped[str | None] = mapped_column(String(500))
     extracted_text: Mapped[str | None] = mapped_column(Text)
     analysis_status: Mapped[str] = mapped_column(String(20), default="saisie_manuelle")
+    # saisie_manuelle | a_analyser | analysee_regles | analysee_ia | validee
+    analysis_json: Mapped[dict[str, Any] | None] = mapped_column(JSON)
     notes: Mapped[str | None] = mapped_column(Text)
 
     case: Mapped[Case] = relationship(back_populates="notifications")

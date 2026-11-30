@@ -228,7 +228,8 @@ def record_notification(
 
 
 def pending_confirmations(session: Session) -> list[Notification]:
-    stmt = select(Notification).where(Notification.reception_confirmed.is_(False)).options(
+    stmt = select(Notification).where(Notification.reception_confirmed.is_(False),
+                                      Notification.type_code != "NON_CLASSEE").options(
         selectinload(Notification.case))
     return list(session.scalars(stmt))
 
@@ -246,6 +247,8 @@ def confirm_reception(
         raise ServiceError("La date de réception (ou d'événement) doit être renseignée avant confirmation.")
     if notif.reception_confirmed:
         raise ServiceError("La réception de cette notification a déjà été confirmée.")
+    if notif.type_code == "NON_CLASSEE":
+        raise ServiceError("Classez d'abord le courrier (type de notification) avant de confirmer sa réception.")
     if notif.first_presentation_on and received_on < notif.first_presentation_on:
         raise ServiceError("La date de réception ne peut pas précéder la date de première présentation.")
     case = notif.case
