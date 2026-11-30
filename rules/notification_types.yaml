@@ -1,0 +1,42 @@
+# Types de notifications et d'événements de procédure.
+# code         : identifiant, utilisé comme déclencheur dans rules/delais.yaml
+# sens         : recue (courrier de l'administration), emise (courrier du contribuable),
+#                evenement (fait de procédure)
+# date_saisie  : libellé de la date à confirmer par l'utilisateur (point de départ des délais)
+# phase        : phase atteinte par le dossier après enregistrement (optionnel)
+# imprimes     : numéros d'imprimés usuels (aide à la classification, itération 3)
+
+version: 1
+types:
+  # --- Pré-contrôle
+  - {code: DEMANDE_RENSEIGNEMENTS, libelle: "Demande de renseignements (L. 10)", sens: recue, date_saisie: "Date de réception", phase: "0_PRE_CONTROLE"}
+  - {code: DEMANDE_DOCUMENTATION_TP, libelle: "Demande de documentation prix de transfert (L. 13 B)", sens: recue, date_saisie: "Date de réception", phase: "0_PRE_CONTROLE"}
+  - {code: MISE_EN_DEMEURE_DOCUMENTATION_TP, libelle: "Mise en demeure de compléter la documentation prix de transfert", sens: recue, date_saisie: "Date de réception", phase: "0_PRE_CONTROLE"}
+  - {code: DEMANDE_ECLAIRCISSEMENTS, libelle: "Demande d'éclaircissements ou de justifications (L. 16, L. 16 A)", sens: recue, date_saisie: "Date de réception", phase: "0_PRE_CONTROLE"}
+  - {code: MISE_EN_DEMEURE_ECLAIRCISSEMENTS, libelle: "Mise en demeure de compléter la réponse (L. 16 A)", sens: recue, date_saisie: "Date de réception", phase: "0_PRE_CONTROLE"}
+  - {code: MISE_EN_DEMEURE_DECLARER, libelle: "Mise en demeure de déposer une déclaration (L. 68)", sens: recue, date_saisie: "Date de réception", phase: "0_PRE_CONTROLE"}
+  # --- Contrôle
+  - {code: AVIS_VERIFICATION, libelle: "Avis de vérification de comptabilité", sens: recue, date_saisie: "Date de réception", phase: "1_AVIS_RECU", imprimes: ["3927"]}
+  - {code: AVIS_EXAMEN_COMPTABILITE, libelle: "Avis d'examen de comptabilité", sens: recue, date_saisie: "Date de réception", phase: "1_AVIS_RECU"}
+  - {code: PREMIERE_INTERVENTION, libelle: "Première intervention sur place", sens: evenement, date_saisie: "Date de la première intervention", phase: "2_CONTROLE_EN_COURS"}
+  - {code: RECEPTION_FEC_PAR_ADMINISTRATION, libelle: "Réception du FEC conforme par l'administration", sens: evenement, date_saisie: "Date de réception par le service (imprimé de constat)", phase: "2_CONTROLE_EN_COURS"}
+  # --- Rectification
+  - {code: PROPOSITION_RECTIFICATION, libelle: "Proposition de rectification", sens: recue, date_saisie: "Date de réception (retrait du pli ou première présentation)", phase: "3_PR_RECUE", imprimes: ["2120", "3924", "2126-EC", "3905"]}
+  - {code: DEMANDE_PROROGATION_PR_ENVOYEE, libelle: "Demande de prorogation du délai de réponse à la PR", sens: emise, date_saisie: "Date d'envoi", phase: "3_PR_RECUE"}
+  - {code: OBSERVATIONS_RECUES_PAR_ADMINISTRATION, libelle: "Observations du contribuable (reçues par l'administration)", sens: emise, date_saisie: "Date de réception par l'administration (avis de réception)", phase: "4_OBSERVATIONS_ENVOYEES"}
+  - {code: REPONSE_AUX_OBSERVATIONS, libelle: "Réponse aux observations du contribuable", sens: recue, date_saisie: "Date de réception", phase: "5_REPONSE_OBSERVATIONS", imprimes: ["3926"]}
+  - {code: SAISINE_COMMISSION_DEMANDEE, libelle: "Demande de saisine de la commission", sens: emise, date_saisie: "Date d'envoi", phase: "7_COMMISSION"}
+  - {code: AVIS_COMMISSION, libelle: "Avis de la commission", sens: recue, date_saisie: "Date de réception", phase: "7_COMMISSION"}
+  - {code: AVIS_MISE_EN_RECOUVREMENT, libelle: "Avis de mise en recouvrement", sens: recue, date_saisie: "Date de réception", phase: "8_MISE_EN_RECOUVREMENT", imprimes: ["3552"]}
+  # --- Contentieux d'assiette
+  - {code: RECLAMATION_DEPOSEE, libelle: "Réclamation préalable déposée", sens: emise, date_saisie: "Date de présentation de la réclamation", phase: "9_RECLAMATION"}
+  - {code: PROROGATION_DECISION_NOTIFIEE, libelle: "Prorogation du délai d'instruction de la réclamation", sens: recue, date_saisie: "Date de présentation de la réclamation (point de départ des 9 mois)", phase: "9_RECLAMATION"}
+  - {code: DECISION_REJET_RECLAMATION, libelle: "Décision de rejet (total ou partiel) de la réclamation", sens: recue, date_saisie: "Date de réception", phase: "10_DECISION_ADMIN"}
+  - {code: REQUETE_TA_DEPOSEE, libelle: "Requête enregistrée au tribunal administratif", sens: emise, date_saisie: "Date d'enregistrement", phase: "11_TRIBUNAL_ADMINISTRATIF"}
+  - {code: JUGEMENT_TA, libelle: "Jugement du tribunal administratif", sens: recue, date_saisie: "Date de réception de la notification", phase: "11_TRIBUNAL_ADMINISTRATIF"}
+  - {code: ARRET_CAA, libelle: "Arrêt de la cour administrative d'appel", sens: recue, date_saisie: "Date de réception de la notification", phase: "12_COUR_ADMINISTRATIVE_APPEL"}
+  - {code: DECISION_CE, libelle: "Décision du Conseil d'État", sens: recue, date_saisie: "Date de réception de la notification", phase: "13_CONSEIL_ETAT"}
+  # --- Recouvrement
+  - {code: ACTE_DE_POURSUITE, libelle: "Acte de poursuite (mise en demeure de payer, SATD…)", sens: recue, date_saisie: "Date de notification", phase: "R1_ACTE_POURSUITE"}
+  - {code: CONTESTATION_POURSUITE_DEPOSEE, libelle: "Contestation déposée auprès du chef de service", sens: emise, date_saisie: "Date de dépôt", phase: "R2_CONTESTATION"}
+  - {code: DECISION_CHEF_SERVICE_RECUE, libelle: "Décision du chef de service sur la contestation", sens: recue, date_saisie: "Date de réception", phase: "R3_JUGE"}
