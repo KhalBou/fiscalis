@@ -17,12 +17,12 @@ import holidays
 
 @lru_cache(maxsize=64)
 def _holidays_for_year(year: int) -> frozenset[date]:
-    return frozenset(holidays.France(years=year).keys())
+    return frozenset(holidays.France(years=year, language="fr").keys())
 
 
 def holiday_name(day: date) -> str | None:
     """Nom du jour férié, ou None."""
-    return holidays.France(years=day.year).get(day)
+    return holidays.France(years=day.year, language="fr").get(day)
 
 
 def is_holiday(day: date) -> bool:
