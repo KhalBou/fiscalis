@@ -11,11 +11,12 @@ from sqlalchemy.orm import Session, selectinload
 from core.checklist import ChecklistStatus, Library, load_library, target_date
 from db.models import Adjustment, Case, ChecklistItem, Deadline, Document
 from db.services import ServiceError, get_settings, next_deadline
+from db.session import rules_dir
 
 
 @lru_cache(maxsize=1)
 def library() -> Library:
-    return load_library()
+    return load_library(rules_dir() / "pieces_par_chef.yaml")
 
 
 def needs_penalty_pieces(adjustment: Adjustment) -> bool:

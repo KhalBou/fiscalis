@@ -34,6 +34,7 @@ from core.workflow import (
     recovery_phase,
 )
 from db.models import Adjustment, Case, Deadline, Entity, Event, Notification, Setting
+from db.session import rules_dir
 
 # Échéances remplacées par une nouvelle échéance (ex. délai prorogé)
 SUPERSEDES: dict[str, tuple[str, ...]] = {
@@ -74,12 +75,12 @@ class ServiceError(Exception):
 
 @lru_cache(maxsize=1)
 def rules() -> RuleSet:
-    return load_rules()
+    return load_rules(rules_dir() / "delais.yaml")
 
 
 @lru_cache(maxsize=1)
 def catalog() -> NotificationCatalog:
-    return load_catalog()
+    return load_catalog(rules_dir() / "notification_types.yaml")
 
 
 # --------------------------------------------------------------------------- paramètres

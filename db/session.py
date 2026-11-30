@@ -22,6 +22,11 @@ DEFAULT_DB_PATH = APP_DIR / "data" / "fiscalis.db"
 current_user: contextvars.ContextVar[str] = contextvars.ContextVar("current_user", default="systeme")
 
 
+def rules_dir() -> Path:
+    """Dossier des référentiels YAML (surchargeable pour les tests et les déploiements)."""
+    return Path(os.environ.get("FISCALIS_RULES_DIR", APP_DIR / "rules"))
+
+
 def database_url() -> str:
     return os.environ.get("FISCALIS_DATABASE_URL", f"sqlite:///{DEFAULT_DB_PATH}")
 
