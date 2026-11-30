@@ -1,0 +1,603 @@
+# Référentiel des délais de Fiscalis
+#
+# Chaque règle cite au moins une source avec sa date de vérification (règle non négociable n° 1).
+# Statut des paramètres de computation (franc, report) :
+#   oui        appliqué à la date légale (texte ou jurisprudence constante)
+#   non        non appliqué
+#   doctrine   prévu par le BOFiP seulement : affiché en information, non appliqué
+#   a_valider  non tranché : affiché en information, non appliqué
+# Le jour du point de départ n'est jamais compté. Mois de quantième à quantième.
+# Voir docs/DECISIONS_JURIDIQUES.md.
+#
+# Les intérêts de retard et majorations (CGI art. 1727, 1728, 1729) relèvent des calculateurs
+# (itération 4) et sont référencés dans rules/penalites.yaml, pas ici.
+
+version: 1
+mis_a_jour_le: 2026-11-30
+
+defaults:
+  marge_securite_jours_ouvres: 5
+
+regles:
+
+  # ===================================================================== PHASE DE CONTRÔLE
+
+  - id: FEC_EXAMEN
+    libelle: "Envoi du FEC après réception d'un avis d'examen de comptabilité"
+    phase: "1_AVIS_RECU"
+    declencheurs: [AVIS_EXAMEN_COMPTABILITE]
+    nature: contribuable
+    type_date: limite
+    point_de_depart: reception
+    duree: {unite: jours, valeur: 15}
+    computation:
+      franc: {statut: doctrine, source: "BOI-CF-DG-40-20 § 310"}
+      report: {statut: a_valider}
+      acte: "Envoi du FEC (plateforme sécurisée, voie postale ou dépôt)"
+    effet: "Défaut de remise : amende (CGI art. 1729 D) et risque de vérification de comptabilité"
+    sources:
+      - {ref: "LPF L. 47 AA, 1", verifie_le: 2026-11-30, statut: verifie}
+      - {ref: "BOI-CF-DG-40-20 § 310", url: "https://bofip.impots.gouv.fr/bofip/3750-PGP.html/identifiant=BOI-CF-DG-40-20-20260121", verifie_le: 2026-11-30, statut: verifie}
+
+  - id: EXAMEN_PR_ADMIN
+    libelle: "Délai de l'administration pour adresser la PR (ou l'avis d'absence de rectification) après réception du FEC"
+    phase: "2_CONTROLE_EN_COURS"
+    declencheurs: [RECEPTION_FEC_PAR_ADMINISTRATION]
+    nature: administration
+    type_date: vigilance
+    point_de_depart: evenement
+    duree: {unite: mois, valeur: 6}
+    computation:
+      franc: {statut: doctrine, source: "BOI-CF-PGR-20-30"}
+      report: {statut: a_valider}
+      acte: "Envoi par l'administration de la PR (2126-EC-SD) ou de l'avis 3953-EC"
+    effet: "Dépassement : irrégularité de l'examen de comptabilité (argument à soulever)"
+    notes: "Ne court que si l'ensemble des FEC conformes a été transmis (BOI-CF-PGR-20-30)."
+    sources:
+      - {ref: "LPF L. 47 AA, 4", verifie_le: 2026-11-30, statut: verifie}
+      - {ref: "BOI-CF-PGR-20-30", url: "https://bofip.impots.gouv.fr/bofip/243-PGP.html/identifiant=BOI-CF-PGR-20-30-20171220", verifie_le: 2026-11-30, statut: verifie}
+
+  - id: DUREE_VERIF_PME
+    libelle: "Durée maximale de la vérification sur place (entreprises sous seuils)"
+    phase: "2_CONTROLE_EN_COURS"
+    declencheurs: [PREMIERE_INTERVENTION]
+    nature: administration
+    type_date: vigilance
+    point_de_depart: evenement
+    duree: {unite: mois, valeur: 3}
+    computation:
+      franc: {statut: a_valider}
+      report: {statut: a_valider}
+    conditions:
+      - {champ: ca_sous_seuil_l52, egal: true, libelle: "Chiffre d'affaires sous les seuils de l'article L. 52"}
+      - {champ: graves_irregularites, egal: false, libelle: "Absence de graves irrégularités (sinon 6 mois)"}
+    message_si_non_applicable: "Limitation de durée L. 52 non applicable au profil de l'entité (seuils ou graves irrégularités)."
+    effet: "Dépassement : nullité de la procédure (argument à soulever)"
+    notes: "Suspension jusqu'à la remise du FEC conforme (L. 52 III). Légifrance signale une version à effet différé : à revérifier."
+    sources:
+      - {ref: "LPF L. 52", verifie_le: 2026-11-30, statut: verifie}
+      - {ref: "BOI-CF-IOR-60-40-10", url: "https://bofip.impots.gouv.fr/bofip/9026-PGP.html/identifiant=BOI-CF-IOR-60-40-10-20211215", verifie_le: 2026-11-30, statut: verifie}
+
+  - id: AVIS_VERIF_DELAI
+    libelle: "Délai raisonnable entre la réception de l'avis de vérification et la première intervention"
+    phase: "1_AVIS_RECU"
+    declencheurs: [AVIS_VERIFICATION]
+    nature: administration
+    type_date: vigilance
+    point_de_depart: reception
+    duree: {unite: jours_ouvres, valeur: 2}
+    computation:
+      franc: {statut: a_valider}
+      report: {statut: non}
+    effet: "Délai insuffisant pour se faire assister d'un conseil : irrégularité de la procédure"
+    notes: "Délai jurisprudentiel (délai raisonnable), non chiffré par le texte."
+    sources:
+      - {ref: "LPF L. 47 et jurisprudence du Conseil d'État (délai raisonnable)", verifie_le: 2026-11-30, statut: a_verifier}
+
+  - id: DOC_TP_L13B
+    libelle: "Réponse à une demande de documentation prix de transfert"
+    phase: "0_PRE_CONTROLE"
+    declencheurs: [DEMANDE_DOCUMENTATION_TP]
+    nature: contribuable
+    type_date: limite
+    point_de_depart: reception
+    duree: {unite: mois, valeur: 2, modifiable: true, minimum: 2}
+    computation:
+      franc: {statut: a_valider}
+      report: {statut: a_valider}
+      acte: "Envoi de la documentation (L. 286)"
+    effet: "Défaut de réponse : mise en demeure (30 jours), puis amende CGI art. 1735 ter"
+    notes: "Délai fixé dans la demande (au moins 2 mois), prorogeable sur demande motivée, 3 mois au total au maximum."
+    sources:
+      - {ref: "LPF L. 13 B", verifie_le: 2026-11-30, statut: verifie}
+
+  - id: DOC_TP_MED
+    libelle: "Réponse à la mise en demeure de compléter la documentation prix de transfert"
+    phase: "0_PRE_CONTROLE"
+    declencheurs: [MISE_EN_DEMEURE_DOCUMENTATION_TP]
+    nature: contribuable
+    type_date: limite
+    point_de_depart: reception
+    duree: {unite: jours, valeur: 30}
+    computation:
+      franc: {statut: a_valider}
+      report: {statut: a_valider}
+      acte: "Envoi de la réponse (L. 286)"
+    effet: "Amende CGI art. 1735 ter"
+    sources:
+      - {ref: "LPF L. 13 B", verifie_le: 2026-11-30, statut: verifie}
+
+  - id: ECLAIRCISSEMENTS
+    libelle: "Réponse à une demande d'éclaircissements ou de justifications"
+    phase: "0_PRE_CONTROLE"
+    declencheurs: [DEMANDE_ECLAIRCISSEMENTS]
+    nature: contribuable
+    type_date: limite
+    point_de_depart: reception
+    duree: {unite: mois, valeur: 2, modifiable: true, minimum: 2}
+    computation:
+      franc: {statut: non, source: "BOI-CF-IOR-50-30 § 90 (quantième à quantième)"}
+      report: {statut: doctrine, source: "BOI-CF-IOR-50-30 § 90"}
+      acte: "Envoi de la réponse (L. 286)"
+    effet: "Défaut de réponse : mise en demeure, puis taxation d'office (L. 69)"
+    sources:
+      - {ref: "LPF L. 16 A al. 1", verifie_le: 2026-11-30, statut: verifie}
+      - {ref: "BOI-CF-IOR-50-30 § 90", url: "https://bofip.impots.gouv.fr/bofip/4367-PGP.html/identifiant=BOI-CF-IOR-50-30-20150701", verifie_le: 2026-11-30, statut: verifie}
+
+  - id: ECLAIRCISSEMENTS_MED
+    libelle: "Réponse à la mise en demeure de compléter (éclaircissements ou justifications)"
+    phase: "0_PRE_CONTROLE"
+    declencheurs: [MISE_EN_DEMEURE_ECLAIRCISSEMENTS]
+    nature: contribuable
+    type_date: limite
+    point_de_depart: reception
+    duree: {unite: jours, valeur: 30}
+    computation:
+      franc: {statut: a_valider}
+      report: {statut: a_valider}
+      acte: "Envoi de la réponse (L. 286)"
+    effet: "Taxation d'office (L. 69)"
+    sources:
+      - {ref: "LPF L. 16 A al. 2", verifie_le: 2026-11-30, statut: verifie}
+
+  - id: MED_TAXATION_OFFICE
+    libelle: "Régularisation après mise en demeure de déposer (sinon taxation d'office)"
+    phase: "0_PRE_CONTROLE"
+    declencheurs: [MISE_EN_DEMEURE_DECLARER]
+    nature: contribuable
+    type_date: limite
+    point_de_depart: reception
+    duree: {unite: jours, valeur: 30}
+    computation:
+      franc: {statut: a_valider}
+      report: {statut: a_valider}
+      acte: "Dépôt de la déclaration"
+    effet: "Taxation d'office (L. 66 2° et 5°) et majoration de 40 % (CGI art. 1728)"
+    sources:
+      - {ref: "LPF L. 68", verifie_le: 2026-11-30, statut: verifie}
+
+  - id: REGUL_L62
+    libelle: "Demande de régularisation en cours de contrôle (intérêt de retard réduit)"
+    phase: "3_PR_RECUE"
+    declencheurs: [PROPOSITION_RECTIFICATION]
+    nature: contribuable
+    type_date: limite
+    point_de_depart: reception
+    duree: {unite: jours, valeur: 30}
+    computation:
+      franc: {statut: a_valider}
+      report: {statut: a_valider}
+      acte: "Réception de la demande par le service (BOI-CF-IOR-20-10 § 105)"
+    conditions:
+      - {champ: procedure_pieces_ou_examen, egal: true, libelle: "Contrôle sur pièces ou examen de comptabilité"}
+    message_si_non_applicable: "En vérification de comptabilité ou ESFP, la régularisation L. 62 doit être demandée avant l'envoi de la PR (BOI-CF-IOR-20-10 § 110)."
+    effet: "Hors délai : perte de la réduction de l'intérêt de retard (70 %)"
+    notes: "Déclaration complémentaire et paiement dans les 30 jours de la demande."
+    sources:
+      - {ref: "LPF L. 62", verifie_le: 2026-11-30, statut: verifie}
+      - {ref: "BOI-CF-IOR-20-10 § 105-110", url: "https://bofip.impots.gouv.fr/bofip/6104-PGP.html/identifiant=BOI-CF-IOR-20-10-20260121", verifie_le: 2026-11-30, statut: verifie}
+
+  # ===================================================================== PHASE DE RECTIFICATION
+
+  - id: REPONSE_PR
+    libelle: "Observations ou acceptation de la proposition de rectification"
+    phase: "3_PR_RECUE"
+    declencheurs: [PROPOSITION_RECTIFICATION]
+    nature: contribuable
+    type_date: limite
+    point_de_depart: reception
+    duree: {unite: jours, valeur: 30}
+    computation:
+      franc: {statut: doctrine, source: "BOI-CF-IOR-10-50-10 § 192"}
+      report: {statut: doctrine, source: "BOI-CF-IOR-10-50-10 § 192"}
+      acte: "Envoi des observations, le cachet de La Poste faisant foi (LPF L. 286 ; BOI-CF-IOR-10-50-10 § 194)"
+    effet: "Silence : acceptation tacite des rectifications, perte de la saisine de la commission"
+    sources:
+      - {ref: "LPF R*57-1", verifie_le: 2026-11-30, statut: verifie}
+      - {ref: "BOI-CF-IOR-10-50-10 § 190-194", url: "https://bofip.impots.gouv.fr/bofip/5510-PGP.html/identifiant=BOI-CF-IOR-10-50-10-20210519", verifie_le: 2026-11-30, statut: verifie}
+
+  - id: PROROGATION_PR_DEMANDE
+    libelle: "Date limite pour demander la prorogation de 30 jours du délai de réponse à la PR"
+    phase: "3_PR_RECUE"
+    declencheurs: [PROPOSITION_RECTIFICATION]
+    nature: contribuable
+    type_date: limite
+    point_de_depart: echeance
+    parent: REPONSE_PR
+    meme_date_que_parent: true
+    duree: {unite: jours, valeur: 0}
+    computation:
+      franc: {statut: non}
+      report: {statut: non}
+      acte: "Demande expresse présentée ou expédiée avant l'expiration du délai initial, cachet de La Poste faisant foi (BOI-CF-IOR-10-50-10 § 260)"
+    effet: "Demande tardive irrecevable, sauf circonstances exceptionnelles (BOI-CF-IOR-10-50-10 § 270)"
+    notes: "Le texte vise une demande « reçue par l'administration » ; la doctrine admet l'expédition. Prudence : envoyer de façon à ce qu'elle soit reçue avant l'échéance."
+    sources:
+      - {ref: "LPF L. 57 al. 2", verifie_le: 2026-11-30, statut: verifie}
+      - {ref: "BOI-CF-IOR-10-50-10 § 250-270", url: "https://bofip.impots.gouv.fr/bofip/5510-PGP.html/identifiant=BOI-CF-IOR-10-50-10-20210519", verifie_le: 2026-11-30, statut: verifie}
+
+  - id: PROROGATION_PR
+    libelle: "Délai de réponse à la PR prorogé de 30 jours"
+    phase: "3_PR_RECUE"
+    declencheurs: [DEMANDE_PROROGATION_PR_ENVOYEE]
+    nature: contribuable
+    type_date: limite
+    point_de_depart: echeance
+    parent: REPONSE_PR
+    duree: {unite: jours, valeur: 30}
+    computation:
+      franc: {statut: doctrine, source: "BOI-CF-IOR-10-50-10 § 192 (délai « éventuellement prorogé » franc)"}
+      report: {statut: doctrine, source: "BOI-CF-IOR-10-50-10 § 192"}
+      acte: "Envoi des observations (LPF L. 286)"
+    effet: "Silence : acceptation tacite des rectifications"
+    notes: "Calculé à partir de la date légale (non reportée) du délai initial : 30 jours ajoutés au délai initial."
+    sources:
+      - {ref: "LPF L. 57 al. 2", verifie_le: 2026-11-30, statut: verifie}
+      - {ref: "BOI-CF-IOR-10-50-10 § 200-270", url: "https://bofip.impots.gouv.fr/bofip/5510-PGP.html/identifiant=BOI-CF-IOR-10-50-10-20210519", verifie_le: 2026-11-30, statut: verifie}
+
+  - id: REPONSE_ADMIN_PME
+    libelle: "Réponse de l'administration aux observations (entreprises sous seuils de chiffre d'affaires)"
+    phase: "4_OBSERVATIONS_ENVOYEES"
+    declencheurs: [OBSERVATIONS_RECUES_PAR_ADMINISTRATION]
+    nature: administration
+    type_date: vigilance
+    point_de_depart: evenement
+    duree: {unite: jours, valeur: 60}
+    computation:
+      franc: {statut: doctrine, source: "BOI-CF-IOR-10-50-30 § 310"}
+      report: {statut: a_valider}
+      acte: "Réception par le contribuable de la réponse 3926 (date de présentation du pli)"
+    conditions:
+      - {champ: ca_sous_seuil_l57a, egal: true, libelle: "Chiffre d'affaires < 1 526 000 € (ventes, hébergement) ou < 460 000 € (autres activités)"}
+      - {champ: titres_participation_ge_7_6m, egal: false, libelle: "Titres de placement ou de participation inscrits à l'actif < 7 600 000 €"}
+      - {champ: graves_irregularites, egal: false, libelle: "Absence de graves irrégularités privant la comptabilité de valeur probante"}
+    message_si_non_applicable: "Délai de 60 jours non applicable : LPF L. 57 A, II (titres ≥ 7 600 000 € ou graves irrégularités) ou seuils de chiffre d'affaires du I dépassés."
+    effet: "Défaut de réponse dans le délai : acceptation des observations du contribuable"
+    sources:
+      - {ref: "LPF L. 57 A", url: "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033815142", verifie_le: 2026-11-30, statut: verifie}
+      - {ref: "BOI-CF-IOR-10-50-30 § 310", url: "https://bofip.impots.gouv.fr/bofip/12989-PGP.html/identifiant=BOI-CF-IOR-10-50-30-20210519", verifie_le: 2026-11-30, statut: verifie}
+
+  - id: SAISINE_COMMISSION
+    libelle: "Demande de saisine de la commission (CDI / CNI)"
+    phase: "5_REPONSE_OBSERVATIONS"
+    declencheurs: [REPONSE_AUX_OBSERVATIONS]
+    nature: contribuable
+    type_date: limite
+    point_de_depart: reception
+    duree: {unite: jours, valeur: 30}
+    computation:
+      franc: {statut: doctrine, source: "BOI-CF-CMSS-20-30 § 100"}
+      report: {statut: doctrine, source: "BOI-CF-CMSS-20-30 § 100"}
+      acte: "Envoi de la demande, cachet de La Poste faisant foi (LPF L. 286 ; BOI-CF-CMSS-20-30 § 130)"
+    effet: "Forclusion de la demande de saisine (BOI-CF-CMSS-20-30 § 140)"
+    sources:
+      - {ref: "LPF R*59-1", verifie_le: 2026-11-30, statut: verifie}
+      - {ref: "BOI-CF-CMSS-20-30 § 80-140", url: "https://bofip.impots.gouv.fr/bofip/4355-PGP.html/identifiant=BOI-CF-CMSS-20-30-20141124", verifie_le: 2026-11-30, statut: verifie}
+
+  - id: SAISINE_CADF
+    libelle: "Demande de saisine du Comité de l'abus de droit fiscal"
+    phase: "5_REPONSE_OBSERVATIONS"
+    declencheurs: [REPONSE_AUX_OBSERVATIONS]
+    nature: contribuable
+    type_date: limite
+    point_de_depart: reception
+    duree: {unite: jours, valeur: 30}
+    computation:
+      franc: {statut: a_valider}
+      report: {statut: a_valider}
+      acte: "Envoi de la demande (LPF L. 286)"
+    conditions:
+      - {champ: procedure_abus_de_droit, egal: true, libelle: "Rectifications fondées sur l'article L. 64 du LPF"}
+    message_si_non_applicable: "Saisine du Comité de l'abus de droit fiscal sans objet : aucune rectification fondée sur L. 64."
+    effet: "Forclusion de la demande de saisine"
+    sources:
+      - {ref: "LPF R*64-2", verifie_le: 2026-11-30, statut: verifie}
+      - {ref: "BOI-CF-IOR-30-30 § 170", verifie_le: 2026-11-30, statut: verifie}
+
+  - id: RECOURS_HIERARCHIQUE
+    libelle: "Recours au supérieur hiérarchique puis à l'interlocuteur"
+    phase: "6_RECOURS_HIERARCHIQUE"
+    declencheurs: [REPONSE_AUX_OBSERVATIONS]
+    nature: contribuable
+    type_date: information
+    point_de_depart: reception
+    duree: {unite: aucun}
+    effet: "Garantie de la charte du contribuable vérifié, opposable (L. 10)"
+    notes: "En pratique, à exercer avant la mise en recouvrement : délai précis à reprendre de la charte en vigueur."
+    sources:
+      - {ref: "BOI-CF-PGR-20-10 § 320 et s. ; charte du contribuable vérifié", verifie_le: 2026-11-30, statut: a_verifier}
+
+  # ===================================================================== CONTENTIEUX D'ASSIETTE
+
+  - id: RECLAMATION_GENERAL
+    libelle: "Réclamation préalable (délai général)"
+    phase: "8_MISE_EN_RECOUVREMENT"
+    declencheurs: [AVIS_MISE_EN_RECOUVREMENT]
+    nature: contribuable
+    type_date: limite
+    point_de_depart: reception
+    duree: {unite: fin_annee, annees: 2}
+    computation:
+      franc: {statut: non}
+      report: {statut: a_valider}
+      acte: "Envoi de la réclamation (LPF L. 286)"
+    effet: "Forclusion de la réclamation, puis irrecevabilité devant le juge"
+    notes: "31/12 de la 2e année suivant l'AMR ou la mise en recouvrement du rôle. Le délai spécial R*196-3 peut être plus favorable : le contribuable bénéficie toujours du délai qui expire en dernier (BOI-CTX-PREA-10-20)."
+    sources:
+      - {ref: "LPF R*196-1", verifie_le: 2026-11-30, statut: verifie}
+      - {ref: "BOI-CTX-PREA-10-20", url: "https://bofip.impots.gouv.fr/bofip/596-PGP.html/identifiant=BOI-CTX-PREA-10-20-20260422", verifie_le: 2026-11-30, statut: verifie}
+
+  - id: RECLAMATION_RECTIF
+    libelle: "Réclamation : délai spécial en cas de procédure de reprise ou de rectification"
+    phase: "3_PR_RECUE"
+    declencheurs: [PROPOSITION_RECTIFICATION]
+    nature: contribuable
+    type_date: limite
+    point_de_depart: reception
+    duree: {unite: fin_annee, annees: 3}
+    computation:
+      franc: {statut: non}
+      report: {statut: a_valider}
+      acte: "Envoi de la réclamation (LPF L. 286)"
+    effet: "Forclusion de la réclamation pour les impositions visées par la procédure"
+    notes: "31/12 de la 3e année suivant la notification de la PR, en cas de délai de reprise de droit commun de 3 ans (BOI-CTX-PREA-10-40 § 40). Applicable aux seules impositions visées par la procédure (§ 50). À comparer avec RECLAMATION_GENERAL : retenir celui qui expire en dernier."
+    sources:
+      - {ref: "LPF R*196-3", url: "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006316308", verifie_le: 2026-11-30, statut: verifie}
+      - {ref: "BOI-CTX-PREA-10-40 § 40-60", url: "https://bofip.impots.gouv.fr/bofip/186-PGP.html/identifiant=BOI-CTX-PREA-10-40-20260422", verifie_le: 2026-11-30, statut: verifie}
+
+  - id: SURSIS_PAIEMENT
+    libelle: "Demande de sursis de paiement (dans la réclamation)"
+    phase: "9_RECLAMATION"
+    declencheurs: [AVIS_MISE_EN_RECOUVREMENT]
+    nature: contribuable
+    type_date: information
+    point_de_depart: reception
+    duree: {unite: aucun}
+    effet: "Sans demande expresse dans la réclamation, pas de sursis : exigibilité et poursuites possibles"
+    notes: "Demande expresse dans la réclamation, avec le montant ou les bases du dégrèvement demandé. Garanties exigées au-delà du seuil fixé par R*277-1 (seuil à vérifier)."
+    sources:
+      - {ref: "LPF L. 277", verifie_le: 2026-11-30, statut: verifie}
+      - {ref: "LPF R*277-1 (seuil des garanties)", verifie_le: 2026-11-30, statut: a_verifier}
+
+  - id: DECISION_ADMIN
+    libelle: "Délai de l'administration pour statuer sur la réclamation"
+    phase: "9_RECLAMATION"
+    declencheurs: [RECLAMATION_DEPOSEE]
+    nature: administration
+    type_date: vigilance
+    point_de_depart: evenement
+    duree: {unite: mois, valeur: 6}
+    computation:
+      franc: {statut: non}
+      report: {statut: non, source: "BOI-CTX-ADM-10-20-20 § 20 et 40"}
+    effet: "Silence : rejet implicite permettant de saisir le tribunal, sans délai de forclusion (R*199-1 ; CE 7/12/2016 n° 384309)"
+    notes: "Point de départ : date de présentation de la réclamation."
+    sources:
+      - {ref: "LPF R*198-10", verifie_le: 2026-11-30, statut: verifie}
+      - {ref: "BOI-CTX-ADM-10-20-20 § 20-25", url: "https://bofip.impots.gouv.fr/bofip/503-PGP.html/identifiant=BOI-CTX-ADM-10-20-20-20161227", verifie_le: 2026-11-30, statut: verifie}
+
+  - id: SAISINE_TA_SILENCE
+    libelle: "Saisine du tribunal administratif possible en l'absence de décision"
+    phase: "10_DECISION_ADMIN"
+    declencheurs: [RECLAMATION_DEPOSEE]
+    nature: contribuable
+    type_date: ouverture
+    point_de_depart: evenement
+    duree: {unite: mois, valeur: 6}
+    computation:
+      franc: {statut: non}
+      report: {statut: non, source: "BOI-CTX-ADM-10-20-20 § 40 (requête prématurée régularisée)"}
+      acte: "Saisine possible dès le lendemain de l'expiration du délai de 6 mois"
+    effet: "Aucune forclusion tant qu'une décision expresse n'a pas été régulièrement notifiée"
+    notes: "Incidence d'une prorogation notifiée (R*198-10) sur cette faculté de saisine : à valider."
+    sources:
+      - {ref: "LPF R*199-1 al. 2", url: "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006316636", verifie_le: 2026-11-30, statut: verifie}
+      - {ref: "BOI-CTX-ADM-10-20-20 § 20-40", url: "https://bofip.impots.gouv.fr/bofip/503-PGP.html/identifiant=BOI-CTX-ADM-10-20-20-20161227", verifie_le: 2026-11-30, statut: verifie}
+
+  - id: DECISION_ADMIN_PROROGEE
+    libelle: "Délai de l'administration pour statuer, prorogé (6 + 3 mois au plus)"
+    phase: "9_RECLAMATION"
+    declencheurs: [PROROGATION_DECISION_NOTIFIEE]
+    nature: administration
+    type_date: vigilance
+    point_de_depart: evenement
+    duree: {unite: mois, valeur: 9}
+    computation:
+      franc: {statut: non}
+      report: {statut: non}
+    effet: "Silence : rejet implicite"
+    notes: "Point de départ : date de présentation de la réclamation (pas celle de la prorogation). La prorogation doit avoir été notifiée avant l'expiration des 6 mois."
+    sources:
+      - {ref: "LPF R*198-10", verifie_le: 2026-11-30, statut: verifie}
+
+  - id: SAISINE_TA
+    libelle: "Saisine du tribunal administratif après décision de rejet"
+    phase: "10_DECISION_ADMIN"
+    declencheurs: [DECISION_REJET_RECLAMATION]
+    nature: contribuable
+    type_date: limite
+    point_de_depart: reception
+    duree: {unite: mois, valeur: 2}
+    computation:
+      franc: {statut: oui, source: "CE 14/05/1980 n° 12040 ; BOI-CTX-ADM-10-20-20 § 240"}
+      report: {statut: oui, source: "CPC art. 642 ; BOI-CTX-ADM-10-20-20 § 240"}
+      acte: "Enregistrement de la requête au greffe (Télérecours) : la date d'envoi ne suffit pas"
+    effet: "Forclusion : requête irrecevable"
+    notes: "Délais de distance (CJA R. 421-7) : + 1 mois outre-mer, + 2 mois étranger."
+    sources:
+      - {ref: "LPF R*199-1", url: "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006316636", verifie_le: 2026-11-30, statut: verifie}
+      - {ref: "BOI-CTX-ADM-10-20-20 § 10 et 240", url: "https://bofip.impots.gouv.fr/bofip/503-PGP.html/identifiant=BOI-CTX-ADM-10-20-20-20161227", verifie_le: 2026-11-30, statut: verifie}
+
+  - id: APPEL_CAA
+    libelle: "Appel devant la cour administrative d'appel"
+    phase: "11_TRIBUNAL_ADMINISTRATIF"
+    declencheurs: [JUGEMENT_TA]
+    nature: contribuable
+    type_date: limite
+    point_de_depart: reception
+    duree: {unite: mois, valeur: 2}
+    computation:
+      franc: {statut: oui, source: "Jurisprudence administrative constante (délais francs)"}
+      report: {statut: oui, source: "CPC art. 642"}
+      acte: "Enregistrement de la requête au greffe de la cour"
+    effet: "Forclusion : jugement définitif"
+    sources:
+      - {ref: "CJA R. 811-2", verifie_le: 2026-11-30, statut: a_verifier}
+
+  - id: CASSATION_CE
+    libelle: "Pourvoi en cassation devant le Conseil d'État"
+    phase: "12_COUR_ADMINISTRATIVE_APPEL"
+    declencheurs: [ARRET_CAA]
+    nature: contribuable
+    type_date: limite
+    point_de_depart: reception
+    duree: {unite: mois, valeur: 2}
+    computation:
+      franc: {statut: oui, source: "Jurisprudence administrative constante (délais francs)"}
+      report: {statut: oui, source: "CPC art. 642"}
+      acte: "Enregistrement du pourvoi (ministère d'avocat aux Conseils)"
+    effet: "Forclusion : arrêt définitif"
+    sources:
+      - {ref: "CJA R. 821-1", verifie_le: 2026-11-30, statut: a_verifier}
+
+  # ===================================================================== CONTENTIEUX DU RECOUVREMENT
+
+  - id: CONTESTATION_POURSUITE
+    libelle: "Contestation d'un acte de poursuite auprès du chef de service"
+    phase: "R1_ACTE_POURSUITE"
+    declencheurs: [ACTE_DE_POURSUITE]
+    nature: contribuable
+    type_date: limite
+    point_de_depart: reception
+    duree: {unite: mois, valeur: 2}
+    computation:
+      franc: {statut: non, source: "CPC art. 641 ; BOI-REC-EVTS-20-10-20 § 90"}
+      report: {statut: doctrine, source: "CPC art. 642 ; BOI-REC-EVTS-20-10-20 § 90 (Cass. civ. 3e 29/11/2000 n° 99-11022)"}
+      acte: "Envoi du mémoire, cachet de La Poste faisant foi (LPF L. 286 ; BOI-REC-EVTS-20-10-20 § 110)"
+    effet: "Délai préfix : forclusion (BOI-REC-EVTS-20-10-20 § 100)"
+    notes: "Exigibilité : contestable une seule fois, à la suite du premier acte de poursuite permettant de l'invoquer."
+    sources:
+      - {ref: "LPF R*281-3-1", verifie_le: 2026-11-30, statut: verifie}
+      - {ref: "BOI-REC-EVTS-20-10-20 § 50-110", url: "https://bofip.impots.gouv.fr/bofip/977-PGP.html/identifiant=BOI-REC-EVTS-20-10-20-20191127", verifie_le: 2026-11-30, statut: verifie}
+
+  - id: DECISION_CHEF_SERVICE
+    libelle: "Délai du chef de service pour statuer sur la contestation"
+    phase: "R2_CONTESTATION"
+    declencheurs: [CONTESTATION_POURSUITE_DEPOSEE]
+    nature: administration
+    type_date: vigilance
+    point_de_depart: evenement
+    duree: {unite: mois, valeur: 2}
+    computation:
+      franc: {statut: non}
+      report: {statut: a_valider}
+    effet: "Silence : rejet implicite ; la saisine du juge n'est pas possible avant l'expiration de ce délai"
+    sources:
+      - {ref: "LPF R*281-4 al. 1", verifie_le: 2026-11-30, statut: verifie}
+      - {ref: "BOI-REC-EVTS-20-10-20 § 160", url: "https://bofip.impots.gouv.fr/bofip/977-PGP.html/identifiant=BOI-REC-EVTS-20-10-20-20191127", verifie_le: 2026-11-30, statut: verifie}
+
+  - id: SAISINE_JUGE_RECOUV_SILENCE
+    libelle: "Saisine du juge après silence du chef de service"
+    phase: "R2_CONTESTATION"
+    declencheurs: [CONTESTATION_POURSUITE_DEPOSEE]
+    nature: contribuable
+    type_date: limite
+    point_de_depart: echeance
+    parent: DECISION_CHEF_SERVICE
+    duree: {unite: mois, valeur: 2}
+    computation:
+      franc: {statut: a_valider, source: "Franc devant le TA, non franc devant le juge judiciaire (BOI-REC-EVTS-20-10-30 § 340)"}
+      report: {statut: doctrine, source: "BOI-REC-EVTS-20-10-30 § 340"}
+      acte: "Saisine du juge compétent (juge de l'exécution ou TA)"
+    effet: "Forclusion ; saisine prématurée irrecevable"
+    sources:
+      - {ref: "LPF R*281-4", verifie_le: 2026-11-30, statut: verifie}
+      - {ref: "BOI-REC-EVTS-20-10-30 § 330-350", url: "https://bofip.impots.gouv.fr/bofip/1003-PGP.html/identifiant=BOI-REC-EVTS-20-10-30-20191127", verifie_le: 2026-11-30, statut: verifie}
+
+  - id: SAISINE_JUGE_RECOUV
+    libelle: "Saisine du juge après décision du chef de service"
+    phase: "R3_JUGE"
+    declencheurs: [DECISION_CHEF_SERVICE_RECUE]
+    nature: contribuable
+    type_date: limite
+    point_de_depart: reception
+    duree: {unite: mois, valeur: 2}
+    computation:
+      franc: {statut: a_valider, source: "Franc devant le TA, non franc devant le juge judiciaire (BOI-REC-EVTS-20-10-30 § 340)"}
+      report: {statut: doctrine, source: "BOI-REC-EVTS-20-10-30 § 340"}
+      acte: "Saisine du juge compétent (juge de l'exécution ou TA)"
+    effet: "Forclusion"
+    notes: "Délai opposable seulement s'il est mentionné dans la décision (BOI-REC-EVTS-20-10-20 § 170)."
+    sources:
+      - {ref: "LPF R*281-4", verifie_le: 2026-11-30, statut: verifie}
+      - {ref: "BOI-REC-EVTS-20-10-30 § 330-350", url: "https://bofip.impots.gouv.fr/bofip/1003-PGP.html/identifiant=BOI-REC-EVTS-20-10-30-20191127", verifie_le: 2026-11-30, statut: verifie}
+
+  # ===================================================================== PRESCRIPTION (DROIT DE REPRISE)
+
+  - id: REPRISE_IS_IR
+    libelle: "Prescription du droit de reprise (IS / IR)"
+    phase: "PRESCRIPTION"
+    declencheurs: [PERIODE_IS_IR]
+    nature: administration
+    type_date: vigilance
+    point_de_depart: annee
+    duree: {unite: fin_annee, annees: 3}
+    computation:
+      franc: {statut: non}
+      report: {statut: non}
+    effet: "Au-delà : prescription acquise, sauf interruption (L. 189) ou délai spécial"
+    notes: "31/12 de la 3e année suivant celle au titre de laquelle l'imposition est due. 10 ans en cas d'activité occulte, de manquement aux obligations des art. 209 B, 123 bis, 1649 A… ou de flagrance. Règle spécifique pour les déficits imputés."
+    sources:
+      - {ref: "LPF L. 169", verifie_le: 2026-11-30, statut: verifie}
+      - {ref: "LPF L. 189 (interruption)", verifie_le: 2026-11-30, statut: verifie}
+
+  - id: REPRISE_TVA
+    libelle: "Prescription du droit de reprise (TVA et taxes sur le chiffre d'affaires)"
+    phase: "PRESCRIPTION"
+    declencheurs: [PERIODE_TVA]
+    nature: administration
+    type_date: vigilance
+    point_de_depart: annee
+    duree: {unite: fin_annee, annees: 3}
+    computation:
+      franc: {statut: non}
+      report: {statut: non}
+    effet: "Au-delà : prescription acquise, sauf interruption (L. 189)"
+    sources:
+      - {ref: "LPF L. 176", verifie_le: 2026-11-30, statut: a_verifier}
+
+  - id: REPRISE_DROIT_COMMUN
+    libelle: "Prescription du droit de reprise (délai de droit commun)"
+    phase: "PRESCRIPTION"
+    declencheurs: [PERIODE_AUTRE]
+    nature: administration
+    type_date: vigilance
+    point_de_depart: annee
+    duree: {unite: fin_annee, annees: 6}
+    computation:
+      franc: {statut: non}
+      report: {statut: non}
+    effet: "Au-delà : prescription acquise"
+    notes: "Point de départ et modalités exactes à vérifier selon l'impôt (L. 186)."
+    sources:
+      - {ref: "LPF L. 186", verifie_le: 2026-11-30, statut: a_verifier}
