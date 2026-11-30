@@ -49,3 +49,15 @@ ou une `vigilance`, la date prudente est la plus tardive des variantes.
 | DECISION_ADMIN (6 mois) | Saisine du tribunal possible « dès l'expiration » ; une requête prématurée est régularisée si le délai expire avant le jugement | LPF R*199-1 al. 2 ; BOI-CTX-ADM-10-20-20 § 20 et 40 | Ouverture le lendemain de l'expiration, `report: non` |
 | CONTESTATION_POURSUITE (2 mois) | CPC art. 641 et 642 : de quantième à quantième, non franc, report au premier jour ouvrable ; L. 286 | BOI-REC-EVTS-20-10-20 § 90 et 110 (Cass. civ. 3e 29/11/2000 n° 99-11022) | `franc: non`, `report: doctrine`. À relever en `oui` sur décision de l'utilisateur |
 | SAISINE_JUGE_RECOUV | Non franc devant le juge judiciaire ; délai franc devant le TA | BOI-REC-EVTS-20-10-30 § 330-350 | Paramétré selon la juridiction |
+
+## Validations du 30/11/2026 (fin de l'itération 1)
+
+- **Traitement de la doctrine procédurale validé** : les paramètres prévus par le seul BOFiP
+  (`doctrine`) restent affichés en information et ne modifient pas la date légale (PR : 14/02
+  légale, 16/02 selon le BOFiP).
+- **Points laissés en l'état, la solution prudente étant conservée** jusqu'à décision contraire :
+  - CONTESTATION_POURSUITE : report au premier jour ouvrable maintenu en `doctrine` (31/10 légale, 02/11 en
+    information), bien que le BOFiP cite Cass. civ. 3e 29/11/2000 ;
+  - PROROGATION_PR : calcul à partir de la date légale non reportée du délai initial (16/03). Les
+    lectures « 60 jours francs » (17/03) et « à partir du 16/02 » (18/03) ne sont pas retenues ;
+  - incidence de la prorogation R*198-10 sur la saisine anticipée du tribunal : à valider (note sur la règle).

@@ -11,7 +11,11 @@ def test_migrations_alembic_a_jour(tmp_path):
     upgrade_schema(url)
     engine = create_engine(url)
     tables = set(inspect(engine).get_table_names())
-    assert {"entities", "cases", "notifications", "deadlines", "audit_log", "settings"} <= tables
+    assert {"entities", "cases", "notifications", "deadlines", "audit_log", "settings", "documents",
+            "documents_fts", "checklist_items", "exhibit_lists", "rule_revisions"} <= tables
     with engine.connect() as conn:
-        diff = compare_metadata(MigrationContext.configure(conn), Base.metadata)
+        ctx = MigrationContext.configure(conn, opts={
+            "include_object": lambda obj, name, type_, *a: not (type_ == "table" and name.startswith("documents_fts"))
+        })
+        diff = compare_metadata(ctx, Base.metadata)
     assert diff == [], f"Migration manquante : {diff}"

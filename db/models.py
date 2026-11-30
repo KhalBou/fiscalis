@@ -67,6 +67,9 @@ class Case(TimestampMixin, Base):
     adjustments: Mapped[list[Adjustment]] = relationship(back_populates="case", cascade="all, delete-orphan")
     actors: Mapped[list[Actor]] = relationship(back_populates="case", cascade="all, delete-orphan")
     events: Mapped[list[Event]] = relationship(back_populates="case", cascade="all, delete-orphan")
+    documents: Mapped[list[Document]] = relationship(back_populates="case", cascade="all, delete-orphan")
+    checklist_items: Mapped[list[ChecklistItem]] = relationship(back_populates="case", cascade="all, delete-orphan")
+    exhibit_lists: Mapped[list[ExhibitList]] = relationship(back_populates="case", cascade="all, delete-orphan")
 
 
 class Notification(TimestampMixin, Base):
@@ -140,6 +143,7 @@ class Adjustment(TimestampMixin, Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     case_id: Mapped[int] = mapped_column(ForeignKey("cases.id"))
     title: Mapped[str] = mapped_column(String(300))
+    nature_code: Mapped[str | None] = mapped_column(String(40))  # nature du chef (rules/pieces_par_chef.yaml)
     legal_basis: Mapped[str | None] = mapped_column(String(300))
     fiscal_year: Mapped[str | None] = mapped_column(String(20))
     tax: Mapped[str | None] = mapped_column(String(40))
@@ -156,6 +160,8 @@ class Adjustment(TimestampMixin, Base):
     argument: Mapped[str | None] = mapped_column(Text)
 
     case: Mapped[Case] = relationship(back_populates="adjustments")
+    documents: Mapped[list[Document]] = relationship(secondary="document_adjustments", back_populates="adjustments")
+    checklist_items: Mapped[list[ChecklistItem]] = relationship(back_populates="adjustment")
 
     @property
     def total_at_stake(self) -> float:
@@ -191,6 +197,120 @@ class Event(TimestampMixin, Base):
     notification_id: Mapped[int | None] = mapped_column(ForeignKey("notifications.id"))
 
     case: Mapped[Case] = relationship(back_populates="events")
+
+
+class DocumentAdjustment(Base):
+    """Lien pièce ↔ chef(s) de redressement."""
+
+    __tablename__ = "document_adjustments"
+
+    document_id: Mapped[int] = mapped_column(ForeignKey("documents.id", ondelete="CASCADE"), primary_key=True)
+    adjustment_id: Mapped[int] = mapped_column(ForeignKey("adjustments.id", ondelete="CASCADE"), primary_key=True)
+
+
+class Document(TimestampMixin, Base):
+    """Pièce de la GED. Le fichier est stocké sous uploads/, identifié par son empreinte SHA-256."""
+
+    __tablename__ = "documents"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    case_id: Mapped[int] = mapped_column(ForeignKey("cases.id"))
+    notification_id: Mapped[int | None] = mapped_column(ForeignKey("notifications.id"))
+    title: Mapped[str] = mapped_column(String(300))
+    category: Mapped[str] = mapped_column(String(40))
+    phase: Mapped[str | None] = mapped_column(String(40))
+    document_date: Mapped[date | None] = mapped_column(Date)
+    author: Mapped[str | None] = mapped_column(String(200))
+    confidentiality: Mapped[str] = mapped_column(String(20), default="standard")  # standard | confidentiel
+    original_filename: Mapped[str] = mapped_column(String(300))
+    storage_path: Mapped[str] = mapped_column(String(500))  # relatif au dossier de stockage
+    mime_type: Mapped[str | None] = mapped_column(String(100))
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    sha256: Mapped[str] = mapped_column(String(64), index=True)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    version_group: Mapped[str] = mapped_column(String(36), index=True)  # identifiant commun aux versions
+    is_current: Mapped[bool] = mapped_column(Boolean, default=True)
+    extracted_text: Mapped[str | None] = mapped_column(Text)
+    uploaded_by: Mapped[str | None] = mapped_column(String(120))
+    notes: Mapped[str | None] = mapped_column(Text)
+
+    case: Mapped[Case] = relationship(back_populates="documents")
+    adjustments: Mapped[list[Adjustment]] = relationship(secondary="document_adjustments",
+                                                         back_populates="documents")
+
+    @property
+    def is_confidential(self) -> bool:
+        return self.confidentiality == "confidentiel"
+
+
+class ChecklistItem(TimestampMixin, Base):
+    """Pièce à fournir (bibliothèque par nature de chef de redressement)."""
+
+    __tablename__ = "checklist_items"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    case_id: Mapped[int] = mapped_column(ForeignKey("cases.id"))
+    adjustment_id: Mapped[int | None] = mapped_column(ForeignKey("adjustments.id", ondelete="SET NULL"))
+    deadline_id: Mapped[int | None] = mapped_column(ForeignKey("deadlines.id", ondelete="SET NULL"))
+    document_id: Mapped[int | None] = mapped_column(ForeignKey("documents.id", ondelete="SET NULL"))
+    label: Mapped[str] = mapped_column(String(300))
+    nature_code: Mapped[str | None] = mapped_column(String(40))
+    owner: Mapped[str | None] = mapped_column(String(120))
+    target_date: Mapped[date | None] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(20), default="a_demander")  # a_demander | recue | validee | produite
+    notes: Mapped[str | None] = mapped_column(Text)
+
+    case: Mapped[Case] = relationship(back_populates="checklist_items")
+    adjustment: Mapped[Adjustment | None] = relationship(back_populates="checklist_items")
+    deadline: Mapped[Deadline | None] = relationship()
+    document: Mapped[Document | None] = relationship()
+
+
+class ExhibitList(TimestampMixin, Base):
+    """Bordereau de communication de pièces."""
+
+    __tablename__ = "exhibit_lists"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    case_id: Mapped[int] = mapped_column(ForeignKey("cases.id"))
+    title: Mapped[str] = mapped_column(String(300))
+    recipient: Mapped[str] = mapped_column(String(200))
+    produced_on: Mapped[date] = mapped_column(Date)
+    created_by: Mapped[str | None] = mapped_column(String(120))
+
+    case: Mapped[Case] = relationship(back_populates="exhibit_lists")
+    items: Mapped[list[ExhibitItem]] = relationship(back_populates="exhibit_list", cascade="all, delete-orphan",
+                                                    order_by="ExhibitItem.number")
+
+
+class ExhibitItem(Base):
+    __tablename__ = "exhibit_items"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    exhibit_list_id: Mapped[int] = mapped_column(ForeignKey("exhibit_lists.id", ondelete="CASCADE"))
+    document_id: Mapped[int] = mapped_column(ForeignKey("documents.id"))
+    number: Mapped[int] = mapped_column(Integer)
+    label: Mapped[str] = mapped_column(String(300))  # intitulé figé au moment de la production
+    document_date: Mapped[date | None] = mapped_column(Date)
+
+    exhibit_list: Mapped[ExhibitList] = relationship(back_populates="items")
+    document: Mapped[Document] = relationship()
+
+
+class RuleRevision(Base):
+    """Historique des modifications des référentiels YAML (délais, pièces par chef)."""
+
+    __tablename__ = "rule_revisions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    at: Mapped[datetime] = mapped_column(DateTime)
+    user: Mapped[str] = mapped_column(String(120))
+    file_name: Mapped[str] = mapped_column(String(100))
+    comment: Mapped[str] = mapped_column(Text)
+    sha256_before: Mapped[str] = mapped_column(String(64))
+    sha256_after: Mapped[str] = mapped_column(String(64))
+    content_before: Mapped[str] = mapped_column(Text)
+    content_after: Mapped[str] = mapped_column(Text)
 
 
 class AuditLog(Base):

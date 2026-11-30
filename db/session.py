@@ -70,9 +70,18 @@ def _jsonable(value: Any) -> Any:
     return value
 
 
+_BULKY = {"extracted_text", "content_before", "content_after"}
+
+
+def _short(key: str, value: Any) -> Any:
+    if key in _BULKY and isinstance(value, str):
+        return f"<{len(value)} caractères>"
+    return _jsonable(value)
+
+
 def _snapshot(obj: Any) -> dict[str, Any]:
     state = inspect(obj)
-    return {attr.key: _jsonable(attr.value) for attr in state.attrs if attr.key in state.mapper.columns}
+    return {attr.key: _short(attr.key, attr.value) for attr in state.attrs if attr.key in state.mapper.columns}
 
 
 def _diff(obj: Any) -> dict[str, Any]:
@@ -85,7 +94,7 @@ def _diff(obj: Any) -> dict[str, Any]:
         if hist.has_changes():
             before = hist.deleted[0] if hist.deleted else None
             after = hist.added[0] if hist.added else None
-            changes[attr.key] = [_jsonable(before), _jsonable(after)]
+            changes[attr.key] = [_short(attr.key, before), _short(attr.key, after)]
     return changes
 
 
@@ -139,6 +148,14 @@ def upgrade_schema(url: str | None = None) -> None:
     command.upgrade(cfg, "head")
 
 
+FTS_DDL = (
+    "CREATE VIRTUAL TABLE IF NOT EXISTS documents_fts USING fts5("
+    "title, body, tokenize = 'unicode61 remove_diacritics 2')"
+)
+
+
 def create_all(engine: Engine) -> None:
     """Création directe du schéma (tests uniquement ; en production, utiliser upgrade_schema)."""
     Base.metadata.create_all(engine)
+    with engine.begin() as conn:
+        conn.exec_driver_sql(FTS_DDL)
