@@ -61,3 +61,18 @@ ou une `vigilance`, la date prudente est la plus tardive des variantes.
   - PROROGATION_PR : calcul à partir de la date légale non reportée du délai initial (16/03). Les
     lectures « 60 jours francs » (17/03) et « à partir du 16/02 » (18/03) ne sont pas retenues ;
   - incidence de la prorogation R*198-10 sur la saisine anticipée du tribunal : à valider (note sur la règle).
+
+## Imprimés reconnus par l'analyse automatique (vérifiés le 30/11/2026)
+
+| Imprimé | Courrier | Référence |
+|---|---|---|
+| 3927-SD | Avis de vérification de comptabilité | BOI-CF-PGR-20-20 § 65 |
+| 3923-EC-SD | Avis d'examen de comptabilité | BOI-CF-PGR-20-20 § 65 |
+| 2120-SD, 3924-SD | Proposition de rectification (3924 : vérification de comptabilité) | BOI-CF-IOR-50-20 ; BOI-CF-IOR-10-30 § 40 |
+| 2126-EC-SD | Proposition de rectification (examen de comptabilité) | BOI-CF-IOR-20-10 § 110 |
+| 3905, 3906 | Propositions de rectification (valeur vénale) | BOI-CF-IOR-10-30 § 40 |
+| 3926 | Réponse aux observations du contribuable | BOI-CF-IOR-10-30 § 40 |
+
+Non retenus faute de confirmation sur le BOFiP : le numéro d'imprimé de l'avis de mise en
+recouvrement, et le n° 3909 cité dans le prompt initial. Ces courriers sont reconnus par mots-clés
+seulement.

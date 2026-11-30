@@ -8,6 +8,7 @@ import streamlit as st
 
 from core.deadlines import calendar_fr as cal
 from core.deadlines.engine import DeadlineStatus, days_left
+from db import analysis
 from db import checklists as chk
 from db import services as svc
 from ui import components as ui
@@ -35,6 +36,7 @@ with db() as session:
     breakdown = svc.stake_breakdown(cases)
     total_stake = sum(svc.case_stake(c)["total"] for c in cases)
     pending_rows = [(n.id, n.case.reference, n.title) for n in pending]
+    to_analyse = [(n.case.reference, n.title) for n in analysis.pending_analyses(session)]
     late_items = [(i.target_date, i.label, i.case.reference, i.adjustment.title if i.adjustment else None,
                    i.case_id) for i in chk.overdue_items(session, TODAY)]
     n_cases = len(cases)
@@ -80,6 +82,10 @@ with left:
         right_html = ui.status_badge(r["status"]) + (" " + ui.to_confirm_badge() if r["to_confirm"] else "")
         items.append(ui.deadline_row(r["display"], r["label"], f'{r["case"]} · {ui.KIND_LABELS[r["kind"]]}',
                                      TODAY, right_html=right_html))
+    for ref, title in to_analyse:
+        items.append(ui.deadline_row(None, f"Courrier non analysé : {title}", f"{ref} · classification et validation "
+                                     "à terminer avant tout calcul de délai", TODAY,
+                                     right_html=ui.badge("À analyser", "warn")))
     for _nid, ref, title in pending_rows:
         items.append(ui.deadline_row(None, f"Date de réception à confirmer : {title}", f"{ref} · aucune échéance "
                                      "calculée tant que la date n'est pas confirmée", TODAY,
@@ -93,7 +99,8 @@ with left:
                                      "Voir l'onglet Pièces des dossiers", TODAY, done=True))
     ui.rows_container(items, "Rien d'urgent : aucune échéance à 7 jours, aucune pièce en retard ni notification "
                              "en attente.")
-    if pending_rows and st.button("Confirmer les dates en attente", icon=":material/fact_check:"):
+    if (pending_rows or to_analyse) and st.button("Traiter les notifications en attente",
+                                                  icon=":material/fact_check:"):
         st.switch_page("app_pages/new_notification.py")
 
 # --- Répartition de l'enjeu -----------------------------------------------------------------------

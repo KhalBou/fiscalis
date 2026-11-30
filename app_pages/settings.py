@@ -1,8 +1,11 @@
 """Paramètres : marge de sécurité, rappels, utilisateur, IA ; consultation du référentiel des délais."""
 
+import os
+
 import pandas as pd
 import streamlit as st
 
+from core.analysis import ai
 from core.deadlines import calendar_fr as cal
 from db import referentials as refs
 from db import services as svc
@@ -14,6 +17,14 @@ ui.page_header("Paramètres", "Fiscalis", action=False)
 
 with db() as session:
     settings = svc.get_settings(session)
+
+
+def _secret_key() -> bool:
+    try:
+        return bool(st.secrets.get("ANTHROPIC_API_KEY"))
+    except Exception:
+        return False
+
 
 tab_general, tab_rules, tab_edit = st.tabs(["Général", "Référentiel des délais", "Édition des référentiels"])
 
@@ -34,10 +45,19 @@ with tab_general:
                                            value=settings.checklist_margin,
                                            help="Date cible d'une pièce = date de sécurité de l'échéance moins cette "
                                                 "marge.")
-        st.toggle("Analyse assistée par IA", value=False, disabled=True,
-                  help="Désactivée. Disponible à l'itération 3, uniquement sur action explicite, et désactivable "
-                       "globalement : les données couvertes par le secret ne quittent pas le serveur sans votre "
-                       "accord.")
+        server_off = ai.globally_disabled()
+        ai_enabled = st.toggle(
+            "Analyse assistée par IA (Claude, API Anthropic)", value=settings.ai_enabled and not server_off,
+            disabled=server_off,
+            help="Désactivée par défaut. Même activée, l'IA n'est appelée que sur un clic explicite, courrier par "
+                 "courrier ; le texte est pseudonymisé et l'envoi est tracé dans la chronologie du dossier. "
+                 "FISCALIS_AI_DISABLED=1 la désactive pour tout le serveur.",
+        )
+        if server_off:
+            st.caption("IA désactivée pour tout le serveur (FISCALIS_AI_DISABLED).")
+        elif not (os.environ.get("ANTHROPIC_API_KEY") or _secret_key()):
+            st.caption("Aucune clé ANTHROPIC_API_KEY détectée (variable d'environnement ou .streamlit/secrets.toml) : "
+                       "le SDK tentera les autres identifiants configurés sur le serveur.")
         if st.form_submit_button("Enregistrer", type="primary"):
             with db() as session:
                 svc.save_setting(session, "user_name", user_name.strip() or "Utilisateur")
@@ -45,6 +65,7 @@ with tab_general:
                 svc.save_setting(session, "reminder_days", sorted(reminders, reverse=True))
                 svc.save_setting(session, "imminent_days", int(imminent))
                 svc.save_setting(session, "checklist_margin", int(checklist_margin))
+                svc.save_setting(session, "ai_enabled", bool(ai_enabled) and not server_off)
             st.toast("Paramètres enregistrés (modification tracée au journal d'audit).", icon=":material/check:")
 
 with tab_rules:

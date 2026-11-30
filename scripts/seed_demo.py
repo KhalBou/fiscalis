@@ -178,6 +178,18 @@ def seed(session, today: date) -> None:
     svc.record_notification(session, pending_case, "REPONSE_AUX_OBSERVATIONS", received_on=d(2), confirmed=False,
                             user="Démo")
 
+    # 6. Courrier déposé, en attente d'analyse et de validation (réponse aux observations fictive)
+    from db import analysis
+
+    letter = _pdf("Réponse aux observations du contribuable — n° 3926-SD (fictive)",
+                  f"Paris, le {d(6):%d/%m/%Y}\n\nObjet : réponse aux observations du contribuable.\n"
+                  "Exercices clos en 2022 et 2023. Impôt sur les sociétés.\n"
+                  "Après examen de vos observations, l'administration maintient le rehaussement relatif à la "
+                  "redevance de marque (article 57 du CGI). Si vous entendez soumettre le désaccord à la commission "
+                  "départementale des impôts directs et des taxes sur le chiffre d'affaires, vous disposez d'un délai "
+                  "de trente jours à compter de la réception de la présente.")
+    analysis.start_analysis(session, vc, "reponse_observations.pdf", letter, user="Démo")
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)

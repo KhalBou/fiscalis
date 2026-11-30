@@ -38,5 +38,9 @@ ruff check . && mypy
   d'intégrité, arborescence Phase / Catégorie / Chef, recherche plein texte (FTS5, sans accents),
   aperçu PDF local, bibliothèque des pièces par nature de chef et checklists calées sur les
   échéances, bordereaux numérotés (Word et PDF), édition des référentiels avec historique.
-- Itérations suivantes : analyse de notification (3), chefs de redressement et calculateurs (4),
-  courriers, ICS, digest e-mail, authentification et Dockerfile (5).
+- **Itération 3 (analyse des notifications)** : dépôt du courrier, classification locale par
+  imprimés et mots-clés, extraction des dates d'émission, exercices, impôts et délai mentionné,
+  option IA (Claude) désactivée par défaut avec pseudonymisation, validation champ par champ,
+  génération des échéances, chefs de redressement et pièces à fournir.
+- Itérations suivantes : chefs de redressement et calculateurs (4), courriers, ICS, digest
+  e-mail, authentification et Dockerfile (5).

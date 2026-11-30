@@ -58,6 +58,7 @@ def test_confirmation_exige_la_case_a_cocher():
 
 def test_parcours_nouvelle_notification_apercu():
     at = _run("app_pages/new_notification.py")
+    at.segmented_control(key="notif_mode").set_value("Saisie manuelle").run()
     at.selectbox[0].select_index(0)  # premier dossier
     at.selectbox[1].set_value("AVIS_MISE_EN_RECOUVREMENT").run()
     assert not at.exception, at.exception
@@ -95,3 +96,41 @@ def test_parametres_edition_referentiels():
     validate.click().run()
     assert not at.exception, at.exception
     assert any("Contenu valide" in m.value for m in at.success)
+
+
+def _new_analysis(suffix=""):
+    from db import analysis
+    from db.models import Case
+    from db.session import make_engine, make_session_factory, session_scope
+    from tests.test_analysis_core import PR_TEXT
+
+    with session_scope(make_session_factory(make_engine())) as session:
+        notif = analysis.start_analysis(session, session.get(Case, 2), f"pr{suffix}.txt", (PR_TEXT + suffix).encode(),
+                                         user="Tests")
+        return notif.id
+
+
+def test_analyse_courrier_etapes_validation():
+    notif_id = _new_analysis()
+    at = AppTest.from_file(str(APP_DIR / "app_pages/new_notification.py"), default_timeout=30)
+    at.session_state["analysis_id"] = notif_id
+    at.run()
+    assert not at.exception, at.exception
+    type_box = next(sb for sb in at.selectbox if sb.label.startswith("Type de notification"))
+    assert type_box.value == "PROPOSITION_RECTIFICATION"  # proposé par les règles
+    reception = at.date_input(key=f"an_received_{notif_id}")
+    assert reception.value is None  # jamais pré-remplie
+    go = next(b for b in at.button if b.label == "Valider et générer les échéances")
+    assert go.disabled
+    reception.set_value(date.today() - timedelta(days=2)).run()
+    assert not at.exception, at.exception
+    next(c for c in at.checkbox if c.label.startswith("Je confirme la date")).check().run()
+    go = next(b for b in at.button if b.label == "Valider et générer les échéances")
+    assert not go.disabled
+
+
+def test_tableau_de_bord_signale_les_courriers_a_analyser():
+    _new_analysis(" (bis)")
+    at = _run("app_pages/dashboard.py")
+    assert not at.exception, at.exception
+    assert any("Courrier non analysé" in m.value for m in at.markdown)

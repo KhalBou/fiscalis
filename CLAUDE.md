@@ -37,11 +37,14 @@ core/deadlines/         moteur de délais en Python pur
 core/workflow.py        phases de procédure et transitions déclenchées par les notifications
 core/documents.py       GED : catégories, SHA-256, extraction de texte, requêtes FTS5 sûres, aperçu PDF
 core/checklist.py       bibliothèque des pièces par nature de chef, dates cibles
+core/analysis/          analyse des notifications : classifier.py (règles locales), ai.py (Claude,
+                        optionnel, pseudonymisation), schemas.py (Pydantic)
 core/exports/           exports (bordereau de pièces .docx / PDF)
 db/                     SQLAlchemy 2.x (models.py, session.py) + journal d'audit ; Alembic
   services.py           dossiers, notifications, génération des échéances, paramètres
   ged.py                dépôt, versions, intégrité, recherche plein texte, bordereaux
   checklists.py         pièces à fournir ; referentials.py : édition des YAML avec historique
+  analysis.py           parcours dépôt → classification → validation humaine → génération
 rules/                  référentiels YAML éditables (délais, pièces par chef, types de notification)
 ui/                     theme.py, components.py, ged_widgets.py, case_ged.py, state.py
 uploads/                fichiers déposés (par dossier et empreinte) — jamais versionné
@@ -57,7 +60,13 @@ tests/                  pytest ; tests/test_deadlines.py = cas de test juridique
   (`relativedelta` : sans quantième identique, dernier jour du mois).
 - Base SQLite dans `data/`, fichiers dans `uploads/` (jamais versionnés). Migrations Alembic pour tout
   changement de schéma ; l'index plein texte `documents_fts` (FTS5) est géré hors ORM.
-- Variables d'environnement : `FISCALIS_DATABASE_URL`, `FISCALIS_UPLOADS_DIR`, `FISCALIS_RULES_DIR`.
+- Variables d'environnement : `FISCALIS_DATABASE_URL`, `FISCALIS_UPLOADS_DIR`, `FISCALIS_RULES_DIR`,
+  `FISCALIS_AI_DISABLED=1` (coupe l'IA pour tout le serveur), `ANTHROPIC_API_KEY` (ou
+  `.streamlit/secrets.toml`, jamais versionné).
+- IA : modèle `claude-opus-5-5` via `client.beta.messages.parse` (sortie validée par Pydantic,
+  repli serveur `fallbacks="default"`). Jamais d'appel sans clic explicite, texte pseudonymisé,
+  envoi tracé dans la chronologie, aucune date de réception demandée au modèle ni pré-remplie.
+- Les tests n'appellent jamais l'API : le client Anthropic est injecté (faux client).
 - Dans les pages, ne jamais utiliser un dossier nommé `pages/` (navigation automatique de Streamlit) :
   les pages vivent dans `app_pages/`.
 - Pièces « Analyses internes et consultations » : confidentielles par défaut (secret professionnel) ;
