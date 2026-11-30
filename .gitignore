@@ -1,0 +1,31 @@
+# --- Confidentialité : secret professionnel et secret fiscal ---
+# Aucune donnée réelle ne doit jamais être versionnée.
+data/
+!data/.gitkeep
+uploads/
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+.streamlit/secrets.toml
+.env
+*.env
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+coverage.xml
+*.egg-info/
+build/
+dist/
+
+# --- Divers ---
+.DS_Store
+*.log

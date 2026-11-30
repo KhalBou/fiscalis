@@ -1,0 +1,68 @@
+# Fiscalis — pilotage des contrôles et contentieux fiscaux
+
+Application Streamlit interne (2 à 10 utilisateurs) qui suit chaque dossier de contrôle ou de
+contentieux fiscal, de l'avis de vérification jusqu'à la décision définitive. Le cœur juridique
+est le **moteur de délais** (`core/deadlines/`).
+
+## Règles non négociables
+
+1. **Aucun délai sans source ni date de vérification.** Chaque règle de `rules/delais.yaml` porte
+   au moins une source (article LPF / CGI / CJA ou paragraphe BOFiP) avec `verifie_le`. Le
+   chargeur refuse de démarrer sinon. Une règle `a_verifier` s'affiche avec le badge « à confirmer ».
+2. **Aucune échéance créée à partir d'une date extraite automatiquement sans validation humaine.**
+   La date de réception doit être confirmée explicitement par l'utilisateur.
+3. **En cas de doute, la date la plus prudente** : la plus tôt pour un délai à respecter
+   (`limite`), la plus tardive pour une date d'ouverture (`ouverture`) ou pour invoquer
+   l'expiration d'un délai de l'administration (`vigilance`). (Reformulation validée le 30/11/2026.)
+4. **Les données réelles ne quittent jamais la machine ou le serveur interne.** L'IA ne s'utilise
+   que sur action explicite et peut être désactivée globalement.
+5. **Avertissement permanent en pied de page** : « Outil d'aide au suivi. Ne remplace pas l'analyse
+   d'un professionnel. Délais à vérifier au regard des textes en vigueur et de la jurisprudence. »
+6. **La logique métier vit dans `core/`, sans aucune dépendance à Streamlit**, et elle est testée
+   (couverture ≥ 95 %, imposée en CI).
+
+Toute question juridique ambiguë (point de départ, délai franc, report) est posée à l'utilisateur
+(avocat fiscaliste) : on ne tranche jamais seul. Les choix validés sont consignés dans
+`docs/DECISIONS_JURIDIQUES.md`.
+
+## Architecture
+
+```
+app.py                  point d'entrée : thème, navigation (st.navigation / st.Page), pied de page
+pages/                  une page Streamlit par écran ; aucune règle métier ici
+core/deadlines/         moteur de délais en Python pur
+  calendar_fr.py        jours fériés (France métropolitaine), jours ouvrés, report
+  rules.py              schéma Pydantic + chargement de rules/delais.yaml
+  engine.py             calcul : date légale, variantes, date prudente, date de sécurité
+core/workflow.py        phases de procédure et transitions déclenchées par les notifications
+db/                     SQLAlchemy 2.x (models.py, session.py) + journal d'audit ; Alembic
+rules/                  référentiels YAML éditables (délais, types de notification)
+ui/                     theme.py (CSS, palette, animations) et components.py (cartes, badges…)
+scripts/                seed_demo.py (données fictives), puis daily_digest.py (itération 5)
+tests/                  pytest ; tests/test_deadlines.py = cas de test juridiques obligatoires
+```
+
+## Conventions
+
+- Python 3.11+. Code et identifiants en anglais ; **interface 100 % en français**, vocabulaire du
+  métier (« Proposition de rectification », jamais « document type PR »).
+- Dates : `datetime.date`, fuseau Europe/Paris. Délais en mois de quantième à quantième
+  (`relativedelta` : sans quantième identique, dernier jour du mois).
+- Base SQLite dans `data/` (jamais versionnée). Migrations Alembic pour tout changement de schéma.
+- Charte : fond `#FAFAF7`, cartes blanches bordure `#E7E5E0` rayon 12 px ; bleu encre `#1F2A44` ;
+  accent unique bordeaux `#7A2E3A` ; statuts uniquement : sauge `#5B8C6B`, ambre `#C08A2E`,
+  brique `#B23B3B`. Inter + Source Serif 4. Icônes Material Symbols, **pas d'emojis dans l'UI**.
+  Animations CSS pures, désactivées sous `prefers-reduced-motion`.
+- Un commit par fonctionnalité, messages en français.
+
+## Commandes
+
+```bash
+cd fiscalis
+pip install -r requirements-dev.txt
+pytest --cov=core                 # tests + couverture
+ruff check . && mypy              # qualité
+alembic upgrade head              # schéma de base
+python scripts/seed_demo.py       # données fictives de démonstration
+streamlit run app.py              # lancer l'application
+```

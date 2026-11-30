@@ -1,0 +1,51 @@
+# Décisions juridiques de computation
+
+Registre des choix validés par l'utilisateur (avocat fiscaliste) et des vérifications faites sur
+les textes. Toute modification d'une règle de computation doit être consignée ici.
+
+Corpus consulté le **30/11/2026** : Légifrance (version en vigueur) et BOFiP-Impôts (flux DGFiP
+appliqués jusqu'au 30/09/2026).
+
+## Principes généraux (validés le 30/11/2026)
+
+| # | Question | Décision | Fondement |
+|---|---|---|---|
+| A | Date prudente | La plus tôt pour un délai à respecter ; la plus tardive pour une date d'ouverture ou pour invoquer l'expiration d'un délai de l'administration | Validé par l'utilisateur |
+| B | Silence de l'administration sur une réclamation | Aucune échéance de forclusion devant le TA : seul un rejet exprès régulièrement notifié fait courir le délai | LPF R*199-1 ; CE 7/12/2016 n° 384309, cité au BOI-CTX-ADM-10-20-20 § 25 |
+| C | Délai spécial R*196-3 | Jusqu'au 31/12 de la 3e année suivant celle de la notification de la PR (délai de reprise de droit commun de 3 ans), uniquement pour les impositions visées par la procédure de reprise ou de rectification | BOI-CTX-PREA-10-40 § 40 et 50 |
+| C bis | Délai général / délai spécial | Le contribuable bénéficie toujours du délai qui expire en dernier | BOI-CTX-PREA-10-20 (introduction) |
+| D | Notification par la messagerie sécurisée de l'espace professionnel | La date de réception est celle saisie par l'utilisateur. Le BOFiP ne prévoit pas de règle spécifique (recherche du 30/11/2026) | Choix de l'utilisateur |
+| E | Pli recommandé non retiré | Notification à la date de première présentation (avis d'instance). Pli retiré : date du retrait effectif. Pli retourné pour adresse erronée, décès, homonyme ou absence d'avis d'instance : alerte de régularité, aucune échéance | BOI-CF-IOR-10-50-10 § 191 ; BOI-CF-IOR-10-30 § 130-170 ; BOI-CTX-ADM-10-20-20 § 180-190 |
+| F | Mois sans quantième identique | Le délai expire le dernier jour du mois | CPC art. 641 ; BOI-REC-EVTS-20-10-20 § 90 |
+| G | Jours fériés | Liste nationale (France métropolitaine) : 1er janvier, lundi de Pâques, 1er mai, 8 mai, Ascension, lundi de Pentecôte, 14 juillet, 15 août, 1er novembre, 11 novembre, 25 décembre. Pas de calendrier Alsace-Moselle par défaut (choix prudent : moins de reports) | BOI-CTX-ADM-10-20-20 § 240 (remarque) |
+| H | Date de sécurité | Date légale moins 5 jours **ouvrés** (lundi à vendredi hors jours fériés), paramétrable | Validé par l'utilisateur |
+
+## Statut des paramètres de computation
+
+Chaque paramètre (`franc`, `report`) d'une règle prend l'une des valeurs suivantes :
+
+- `oui` : appliqué à la date légale. Réservé aux règles posées par un texte ou une jurisprudence constante.
+- `non` : non appliqué.
+- `doctrine` : prévu par le BOFiP seulement. La doctrine relative à la procédure n'est pas
+  opposable à l'administration au titre de l'article L. 80 A du LPF. Le paramètre n'est donc pas
+  appliqué à la date légale, mais affiché en information (« date selon le BOFiP »), avec la référence du paragraphe.
+- `a_valider` : non tranché. Il est affiché en information, jamais appliqué à la date légale.
+
+Pour une échéance `limite`, la date légale affichée est donc la plus courte. Pour une `ouverture`
+ou une `vigilance`, la date prudente est la plus tardive des variantes.
+
+## Points vérifiés sur le BOFiP le 30/11/2026
+
+| Règle | Constat | Référence | Traitement |
+|---|---|---|---|
+| REPONSE_PR (30 j) | Délai franc ; report au premier jour ouvrable ; recevabilité appréciée à la date d'envoi (L. 286) | BOI-CF-IOR-10-50-10 § 192 et 194 | `franc: doctrine`, `report: doctrine` |
+| PROROGATION_PR | Demande « présentée ou expédiée avant l'expiration du délai initial », cachet de La Poste faisant foi | BOI-CF-IOR-10-50-10 § 260 | Date limite de demande = date légale de REPONSE_PR |
+| SAISINE_COMMISSION (30 j) | Délai franc ; report si le dernier jour est un samedi ou un jour férié ; L. 286 | BOI-CF-CMSS-20-30 § 100 et 130 | `franc: doctrine`, `report: doctrine` |
+| REPONSE_ADMIN_PME (60 j) | Délai franc (le jour de départ et le jour d'arrivée sont exclus) | BOI-CF-IOR-10-50-30 § 310 | Vigilance, `franc: doctrine` |
+| FEC_EXAMEN (15 j) | Délai franc | BOI-CF-DG-40-20 § 310 | `franc: doctrine`, `report: a_valider` |
+| EXAMEN_PR_ADMIN (6 mois) | Délai franc | BOI-CF-PGR-20-30 | Vigilance, `franc: doctrine` |
+| ECLAIRCISSEMENTS (2 mois) | De quantième à quantième ; report au premier jour ouvrable | BOI-CF-IOR-50-30 § 90 | `franc: non`, `report: doctrine` |
+| SAISINE_TA (2 mois) | Délai franc (jurisprudence CE) ; report au premier jour ouvrable (CPC art. 642) | BOI-CTX-ADM-10-20-20 § 240 ; CE 14/05/1980 n° 12040 | `franc: oui`, `report: oui` |
+| DECISION_ADMIN (6 mois) | Saisine du tribunal possible « dès l'expiration » ; une requête prématurée est régularisée si le délai expire avant le jugement | LPF R*199-1 al. 2 ; BOI-CTX-ADM-10-20-20 § 20 et 40 | Ouverture le lendemain de l'expiration, `report: non` |
+| CONTESTATION_POURSUITE (2 mois) | CPC art. 641 et 642 : de quantième à quantième, non franc, report au premier jour ouvrable ; L. 286 | BOI-REC-EVTS-20-10-20 § 90 et 110 (Cass. civ. 3e 29/11/2000 n° 99-11022) | `franc: non`, `report: doctrine`. À relever en `oui` sur décision de l'utilisateur |
+| SAISINE_JUGE_RECOUV | Non franc devant le juge judiciaire ; délai franc devant le TA | BOI-REC-EVTS-20-10-30 § 330-350 | Paramétré selon la juridiction |
