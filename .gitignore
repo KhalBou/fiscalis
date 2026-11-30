@@ -1,6 +1,6 @@
 # --- Confidentialité : secret professionnel et secret fiscal ---
 # Aucune donnée réelle ne doit jamais être versionnée.
-data/
+data/*
 !data/.gitkeep
 uploads/
 *.db
