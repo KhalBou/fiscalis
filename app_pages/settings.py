@@ -6,14 +6,20 @@ import pandas as pd
 import streamlit as st
 
 from core.analysis import ai
+from core.auth import ROLE_LABELS, Role, can_admin
 from core.deadlines import calendar_fr as cal
 from db import referentials as refs
 from db import services as svc
+from db import users
 from db.models import RuleRevision
 from ui import components as ui
-from ui.state import db
+from ui.auth import auth_configured
+from ui.state import db, identity
 
 ui.page_header("Paramètres", "Fiscalis", action=False)
+if not can_admin(identity().role):
+    st.error("Réservé aux administrateurs.", icon=":material/lock:")
+    st.stop()
 
 with db() as session:
     settings = svc.get_settings(session)
@@ -26,7 +32,8 @@ def _secret_key() -> bool:
         return False
 
 
-tab_general, tab_rules, tab_edit = st.tabs(["Général", "Référentiel des délais", "Édition des référentiels"])
+tab_general, tab_users, tab_rules, tab_edit = st.tabs(["Général", "Utilisateurs", "Référentiel des délais",
+                                                       "Édition des référentiels"])
 
 with tab_general:
     with st.form("settings"):
@@ -151,3 +158,44 @@ with tab_edit:
                 else:
                     st.toast("État antérieur rétabli (modification tracée).", icon=":material/history:")
                     st.rerun()
+
+with tab_users:
+    if not auth_configured():
+        st.info("Mode poste local : aucune authentification n'est configurée, l'application s'ouvre sans connexion "
+                "avec les droits d'administrateur. Pour un usage à plusieurs, configurez un fournisseur d'identité "
+                "(section [auth] de .streamlit/secrets.toml, voir le README) : la connexion devient obligatoire et "
+                "seuls les comptes ci-dessous y ont accès.", icon=":material/info:")
+    st.caption("Rôles : administrateur (tout, dont paramètres et journal), fiscaliste (modification des dossiers), "
+               "lecteur (consultation seule). Le récapitulatif quotidien est envoyé aux comptes actifs abonnés.")
+    with db() as session:
+        current = pd.DataFrame([{"E-mail": u.email, "Nom": u.name or "", "Rôle": ROLE_LABELS[Role(u.role)],
+                                 "Actif": u.active, "Récapitulatif": u.receives_digest,
+                                 "Dernière connexion": u.last_login_at} for u in users.list_users(session)],
+                               columns=["E-mail", "Nom", "Rôle", "Actif", "Récapitulatif", "Dernière connexion"])
+    current["Actif"] = current["Actif"].astype(bool)
+    current["Récapitulatif"] = current["Récapitulatif"].astype(bool)
+    edited = st.data_editor(
+        current, num_rows="dynamic", hide_index=True, use_container_width=True, key="users_editor",
+        disabled=["Dernière connexion"],
+        column_config={"Rôle": st.column_config.SelectboxColumn(options=list(ROLE_LABELS.values()), required=True),
+                       "E-mail": st.column_config.TextColumn(required=True),
+                       "Dernière connexion": st.column_config.DatetimeColumn(format="DD/MM/YYYY HH:mm")},
+    )
+    if st.button("Enregistrer les utilisateurs", icon=":material/save:"):
+        role_codes = {v: k.value for k, v in ROLE_LABELS.items()}
+        try:
+            with db() as session:
+                for row in edited.to_dict("records"):
+                    if not str(row.get("E-mail") or "").strip():
+                        continue
+                    users.save_user(session, str(row["E-mail"]), name=(row.get("Nom") or None),
+                                    role=role_codes.get(row.get("Rôle"), Role.FISCALISTE.value),
+                                    active=bool(row.get("Actif", True)),
+                                    receives_digest=bool(row.get("Récapitulatif", True)))
+        except svc.ServiceError as exc:
+            st.error(str(exc))
+        else:
+            st.toast("Utilisateurs enregistrés (modification tracée au journal d'audit).", icon=":material/check:")
+            st.rerun()
+    st.caption("Un compte retiré du tableau n'est pas supprimé : désactivez-le (colonne « Actif ») pour lui retirer "
+               "l'accès tout en conservant la traçabilité.")

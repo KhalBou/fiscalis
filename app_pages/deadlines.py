@@ -8,6 +8,7 @@ from core.deadlines.engine import STATUS_LABELS_FR, DeadlineStatus, countdown_la
 from core.exports.excel import deadlines_workbook
 from db import services as svc
 from ui import components as ui
+from ui.calendar_export import calendar_items, ics_button
 from ui.state import db, open_case, today
 
 TODAY = today()
@@ -16,7 +17,9 @@ ui.page_header("Échéances", "Fiscalis")
 with db() as session:
     settings = svc.get_settings(session)
     rows = []
-    for d in svc.active_deadlines(session):
+    all_deadlines = svc.active_deadlines(session)
+    calendar = calendar_items(all_deadlines)
+    for d in all_deadlines:
         status = svc.status_of(d, TODAY, settings.imminent_days)
         rows.append({
             "case_id": d.case_id,
@@ -73,7 +76,12 @@ st.caption(f"{len(view)} échéance(s) affichée(s) · aujourd'hui {cal.format_d
 export_rows = [{"case": r["Dossier"], "entity": r["Entité"], "label": r["Échéance"], "kind": r["Nature"],
                 "display": r["Date mise en avant"], "legal": r["Date légale"], "status": r["Statut"],
                 "to_confirm": r["À confirmer"], "sources": r["Sources"]} for r in view.to_dict("records")]
-st.download_button("Exporter la sélection (Excel)", data=lambda: deadlines_workbook(export_rows, TODAY),
+c_ics, c_xlsx, _ = st.columns([1, 1.3, 2])
+with c_ics:
+    selected_cases = set(view["Dossier"])
+    ics_button([i for i in calendar if i.case_reference in selected_cases], reminder_days=settings.reminder_days,
+               filename=f"Fiscalis_echeances_{TODAY:%Y%m%d}.ics", key="ics_all", today=TODAY)
+c_xlsx.download_button("Exporter la sélection (Excel)", data=lambda: deadlines_workbook(export_rows, TODAY),
                    file_name=f"Fiscalis_echeances_{TODAY:%Y%m%d}.xlsx",
                    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                    icon=":material/table_view:", on_click="ignore")

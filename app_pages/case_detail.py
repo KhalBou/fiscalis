@@ -11,8 +11,10 @@ from core.workflow import PROCEDURE_LABELS, RECOVERY_TRACK, phase, stepper
 from db import services as svc
 from db.models import Actor, Case, Deadline
 from ui import components as ui
+from ui.calendar_export import calendar_items, ics_button
 from ui.case_adjustments import render as render_adjustments_tab
 from ui.case_ged import render as render_ged_tab
+from ui.case_letters import render as render_letters_tab
 from ui.state import db, today
 
 TODAY = today()
@@ -163,6 +165,8 @@ with db() as session:
 
     # ------------------------------------------------------------------ Échéances
     with tabs[3]:
+        ics_button(calendar_items(case.deadlines), reminder_days=settings.reminder_days,
+                   filename=f"Fiscalis_{case.reference}_echeances.ics", key="ics_case", today=TODAY)
         active = [d for d in case.deadlines if not d.superseded]
         active.sort(key=lambda d: (d.done, not d.applicable, d.display_date or d.legal_date or TODAY))
         if not active:
@@ -179,8 +183,7 @@ with db() as session:
     with tabs[4]:
         render_ged_tab(case.id, TODAY, settings.user_name)
     with tabs[5]:
-        st.info("Les modèles de courriers (prorogation, observations, saisine de la commission, réclamation avec "
-                "sursis…) arrivent à l'itération 5.", icon=":material/edit_document:")
+        render_letters_tab(case.id, TODAY)
 
     # ------------------------------------------------------------------ Intervenants
     with tabs[6]:

@@ -8,6 +8,7 @@ from html import escape
 
 import streamlit as st
 
+from core.auth import can_edit
 from core.deadlines import calendar_fr as cal
 from core.deadlines.engine import STATUS_LABELS_FR, DeadlineStatus, countdown_label, days_left
 from core.workflow import Phase, StepState
@@ -74,7 +75,8 @@ def page_header(title: str, *crumbs: str, action: bool = True) -> None:
     with left:
         breadcrumb(*crumbs, title)
         st.markdown(f"# {title}")
-    if action:
+    identity = st.session_state.get("identity")
+    if action and (identity is None or can_edit(identity.role)):
         with right:
             if st.button("Nouvelle notification", icon=":material/add:", type="primary", use_container_width=True):
                 st.switch_page("app_pages/new_notification.py")

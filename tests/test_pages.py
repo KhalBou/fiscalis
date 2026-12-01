@@ -7,7 +7,8 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 APP_DIR = Path(__file__).resolve().parents[1]
-PAGES = ["app_pages/dashboard.py", "app_pages/cases.py", "app_pages/deadlines.py", "app_pages/new_notification.py",
+PAGES = ["app_pages/audit.py", "app_pages/dashboard.py",
+         "app_pages/cases.py", "app_pages/deadlines.py", "app_pages/new_notification.py",
          "app_pages/settings.py", "app_pages/documents.py", "app_pages/calculators.py"]
 
 
@@ -151,3 +152,36 @@ def test_calculateurs():
     at.selectbox[2].set_value("1729_a").run()  # majoration manquement délibéré
     assert not at.exception, at.exception
     assert any("40 % des droits" in m.value for m in at.markdown)
+
+
+def test_fiche_dossier_courriers():
+    at = _run("app_pages/case_detail.py", id="1")
+    assert not at.exception, at.exception
+    letter_box = next(sb for sb in at.selectbox if sb.label == "Modèle")
+    letter_box.set_value("observations_pr").run()
+    next(b for b in at.button if b.label == "Préparer le courrier").click().run()
+    assert not at.exception, at.exception
+    assert any("Champs à compléter" in w.value for w in at.warning)
+
+
+def test_profil_lecteur_en_lecture_seule():
+    from core.auth import Identity, Role
+
+    at = AppTest.from_file(str(APP_DIR / "app_pages/case_detail.py"), default_timeout=30)
+    at.query_params["id"] = "1"
+    at.session_state["identity"] = Identity("lecteur@cabinet.fr", "Lecteur", Role.LECTEUR, True)
+    at.run()
+    assert not at.exception, at.exception
+    assert not any(b.label == "Nouvelle notification" for b in at.button)
+    next(t for t in at.text_area if t.label == "Notes du dossier").set_value("Tentative de modification")
+    next(b for b in at.button if b.label == "Enregistrer les notes").click().run()
+    assert any("aucune modification n'a été enregistrée" in e.value for e in at.error)
+
+
+def test_parametres_reserves_aux_administrateurs():
+    from core.auth import Identity, Role
+
+    at = AppTest.from_file(str(APP_DIR / "app_pages/settings.py"), default_timeout=30)
+    at.session_state["identity"] = Identity("f@cabinet.fr", "F", Role.FISCALISTE, True)
+    at.run()
+    assert any("Réservé aux administrateurs" in e.value for e in at.error)

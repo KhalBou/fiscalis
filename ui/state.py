@@ -12,8 +12,9 @@ import streamlit as st
 from sqlalchemy.orm import Session, sessionmaker
 from streamlit.runtime.scriptrunner_utils.exceptions import ScriptControlException
 
+from core.auth import Identity, Role, can_edit
 from db import services as svc
-from db.session import current_user, make_engine, make_session_factory, upgrade_schema
+from db.session import ReadOnlyError, current_user, make_engine, make_session_factory, upgrade_schema
 
 PARIS = ZoneInfo("Europe/Paris")
 
@@ -29,17 +30,33 @@ def db() -> Iterator[Session]:
     """Session transactionnelle. st.rerun(), st.switch_page() et st.stop() lèvent des exceptions de
     contrôle (BaseException) : les modifications faites avant elles sont validées, pas annulées."""
     session = _factory()()
+    identity = st.session_state.get("identity")
+    session.info["read_only"] = bool(identity is not None and not can_edit(identity.role))
     try:
         yield session
         session.commit()
     except ScriptControlException:
         session.commit()
         raise
+    except ReadOnlyError:
+        session.rollback()
+        st.error("Profil lecteur : consultation seule, aucune modification n'a été enregistrée.",
+                 icon=":material/lock:")
+        st.stop()
     except BaseException:
         session.rollback()
         raise
     finally:
         session.close()
+
+
+def identity() -> Identity:
+    """Utilisateur courant (défini par ui.auth.authenticate en tête de chaque exécution)."""
+    return st.session_state.get("identity") or Identity("", "Utilisateur", Role.ADMIN, False)
+
+
+def editable() -> bool:
+    return can_edit(identity().role)
 
 
 def demo_mode() -> bool:
@@ -63,12 +80,13 @@ def _demo_data_loaded() -> bool:
 
 
 def bootstrap() -> svc.AppSettings:
-    """À appeler en tête de chaque exécution : schéma à jour, utilisateur courant pour l'audit."""
+    """À appeler en tête de chaque exécution, après l'authentification : utilisateur courant pour l'audit."""
     if demo_mode():
         _demo_data_loaded()
     with db() as session:
         settings = svc.get_settings(session)
-    current_user.set(settings.user_name)
+    ident = st.session_state.get("identity")
+    current_user.set(ident.email if ident and ident.authenticated else settings.user_name)
     return settings
 
 
