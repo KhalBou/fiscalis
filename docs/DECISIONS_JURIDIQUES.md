@@ -81,7 +81,7 @@ seulement.
 
 | Élément | Retenu | Source | Statut |
 |---|---|---|---|
-| Taux de l'intérêt de retard | 0,20 % par mois, au mois entier | CGI art. 1727, III | À confirmer : Légifrance signale l'article en « abrogation différée » (version en vigueur depuis le 16/02/2025) |
+| Taux de l'intérêt de retard | 0,20 % par mois, au mois entier | CGI art. 1727, III | À confirmer : Légifrance signale l'article en « abrogation différée » (version en vigueur depuis le 16/02/2025). Relu le 01/12/2026 : taux de 0,20 % inchangé, état toujours « abrogation différée », ni date d'effet ni texte de remplacement connus. **Décision du 01/12/2026** : maintenu « à confirmer » jusqu'à identification du texte de remplacement |
 | Point de départ | 1er jour du mois suivant l'exigibilité ; IR : 1er juillet N+1 (hors plus-values immobilières) | CGI art. 1727, IV, 1 ; BOI-CF-INF-10-10-20 § 60-70 | Vérifié |
 | Point d'arrêt | **Choisi par l'utilisateur** : mois de la PR (1728/1729 appliqués, période PR → mise en recouvrement neutralisée), mois du dépôt (déclaration rectificative, L. 62), mois du paiement (principe) | CGI art. 1727, IV, 1, 3 et 4 ; BOI-CF-INF-10-10-20 § 110-130 | Vérifié. **Tranché le 01/12/2026** : en cas de rectification, y compris de bonne foi sans majoration, point d'arrêt au dernier jour du mois de la PR (aligné sur le BOI-CF-INF-10-10-20 § 150) ; option par défaut du calculateur |
 | Réductions | L. 62 : 70 % de l'intérêt ; 1727 V : réduction de 50 % | LPF L. 62 ; CGI art. 1727, V | Vérifié (1727 V : à confirmer avec l'article) |
