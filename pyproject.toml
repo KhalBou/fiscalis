@@ -41,5 +41,6 @@ known-third-party = ["alembic"]
 
 [tool.ruff.lint.per-file-ignores]
 "ui/theme.py" = ["E501"]
+"core/letters.py" = ["E501"]  # textes des courriers
 "app_pages/*.py" = ["SIM117"]
 "ui/*.py" = ["SIM117"]
