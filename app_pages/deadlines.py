@@ -5,6 +5,7 @@ import streamlit as st
 
 from core.deadlines import calendar_fr as cal
 from core.deadlines.engine import STATUS_LABELS_FR, DeadlineStatus, countdown_label
+from core.exports.excel import deadlines_workbook
 from db import services as svc
 from ui import components as ui
 from ui.state import db, open_case, today
@@ -69,3 +70,10 @@ selected = event.selection.rows if event and event.selection else []
 if selected:
     open_case(int(view.iloc[selected[0]]["case_id"]))
 st.caption(f"{len(view)} échéance(s) affichée(s) · aujourd'hui {cal.format_date_long_fr(TODAY)}")
+export_rows = [{"case": r["Dossier"], "entity": r["Entité"], "label": r["Échéance"], "kind": r["Nature"],
+                "display": r["Date mise en avant"], "legal": r["Date légale"], "status": r["Statut"],
+                "to_confirm": r["À confirmer"], "sources": r["Sources"]} for r in view.to_dict("records")]
+st.download_button("Exporter la sélection (Excel)", data=lambda: deadlines_workbook(export_rows, TODAY),
+                   file_name=f"Fiscalis_echeances_{TODAY:%Y%m%d}.xlsx",
+                   mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                   icon=":material/table_view:", on_click="ignore")

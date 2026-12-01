@@ -55,6 +55,8 @@ def test_interet_is_arrete_au_mois_de_la_pr():
     assert r.rate_pct == Decimal("7.00")
     assert r.amount == Decimal("7000.00")
     assert any("30/04/2026" in e for e in r.explanations)
+    assert any("35 mois × 0,20 % = 7,00 %" in e for e in r.explanations)
+    assert any("100\u202f000,00 €" in e for e in r.explanations)
     assert r.warnings  # abrogation différée
 
 

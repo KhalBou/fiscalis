@@ -111,6 +111,17 @@ def _money(value: Decimal) -> Decimal:
     return value.quantize(CENT, rounding=ROUND_HALF_UP)
 
 
+def fr_money(value: Decimal | float) -> str:
+    """Montant au format français : 100 000,00 €."""
+    text = f"{Decimal(str(value)).quantize(CENT, rounding=ROUND_HALF_UP):,.2f}"
+    return text.replace(",", "\u202f").replace(".", ",") + " €"
+
+
+def fr_pct(value: Decimal | float) -> str:
+    """Pourcentage au format français : 8,60 %."""
+    return f"{Decimal(str(value)):.2f}".replace(".", ",") + " %"
+
+
 # --------------------------------------------------------------------------- intérêt de retard
 
 
@@ -179,14 +190,14 @@ def compute_interest(
     amount = _money(gross * Decimal(str(red.coefficient))) if red else gross
     last_day = (first_day_next_month(stop_date) - date.resolution) if months else stop_date
     explanations = [
-        f"Base : {amount_base:,.2f} € de droits en principal (hors majorations).".replace(",", " "),
+        f"Base : {fr_money(amount_base)} de droits en principal (hors majorations).",
         f"Point de départ : {start_label}.",
         f"Point d'arrêt : {stop.libelle.lower()}, soit le {last_day:%d/%m/%Y} ({stop.sources[0].ref}).",
-        f"{months} mois × {monthly} % = {rate} %.",
-        f"Intérêt brut : {gross:,.2f} €.".replace(",", " "),
+        f"{months} mois × {fr_pct(monthly)} = {fr_pct(rate)}.",
+        f"Intérêt brut : {fr_money(gross)}.",
     ]
     if red:
-        explanations.append(f"{red.libelle} : {amount:,.2f} €.".replace(",", " "))
+        explanations.append(f"{red.libelle} : {fr_money(amount)}.")
     if stop.note:
         explanations.append(stop.note)
     if rules.interet_retard.note:

@@ -134,3 +134,20 @@ def test_tableau_de_bord_signale_les_courriers_a_analyser():
     at = _run("app_pages/dashboard.py")
     assert not at.exception, at.exception
     assert any("Courrier non analysé" in m.value for m in at.markdown)
+
+
+@pytest.mark.parametrize("view", ["Tableau", "Suivi par étape", "Risque"])
+def test_fiche_dossier_chefs_de_redressement(view):
+    at = _run("app_pages/case_detail.py", id="3")  # contentieux de démonstration : alertes attendues
+    assert not at.exception, at.exception
+    assert any("Alertes de cohérence" in m.value for m in at.markdown)
+    at.segmented_control(key="adj_view").set_value(view).run()
+    assert not at.exception, at.exception
+
+
+def test_calculateurs():
+    at = _run("app_pages/calculators.py")
+    assert not at.exception, at.exception
+    at.selectbox[2].set_value("1729_a").run()  # majoration manquement délibéré
+    assert not at.exception, at.exception
+    assert any("40 % des droits" in m.value for m in at.markdown)

@@ -8,10 +8,10 @@ import streamlit as st
 
 from core.deadlines import calendar_fr as cal
 from core.workflow import PROCEDURE_LABELS, RECOVERY_TRACK, phase, stepper
-from db import checklists as chk
 from db import services as svc
-from db.models import Actor, Adjustment, Case, Deadline
+from db.models import Actor, Case, Deadline
 from ui import components as ui
+from ui.case_adjustments import render as render_adjustments_tab
 from ui.case_ged import render as render_ged_tab
 from ui.state import db, today
 
@@ -159,59 +159,7 @@ with db() as session:
 
     # ------------------------------------------------------------------ Chefs de redressement
     with tabs[2]:
-        st.caption("Suivi détaillé par phase (PR, réponse, commission, AMR, réclamation, jugement) et alertes de "
-                   "cohérence : itération 4.")
-        lib = chk.library()
-        cols = ["title", "nature_code", "tax", "fiscal_year", "legal_basis", "duties", "interest", "penalty_rate",
-                "penalties", "position", "success_probability", "status"]
-        df = pd.DataFrame([{c: getattr(a, c) for c in ["id", *cols]} for a in case.adjustments],
-                          columns=["id", *cols])
-        df["nature_code"] = [lib.labels.get(c, "") if c else "" for c in df["nature_code"]]
-        for c in ("duties", "interest", "penalties", "penalty_rate"):
-            df[c] = pd.to_numeric(df[c], errors="coerce")
-        edited = st.data_editor(
-            df, num_rows="dynamic", hide_index=True, use_container_width=True, key="adjustments",
-            column_config={
-                "id": None,
-                "title": st.column_config.TextColumn("Chef de redressement", required=True),
-                "nature_code": st.column_config.SelectboxColumn("Nature", options=["", *lib.labels.values()],
-                                                                help="Détermine les pièces à fournir"),
-                "tax": st.column_config.SelectboxColumn("Impôt", options=["IS", "TVA", "RAS", "CVAE", "IR", "Autre"]),
-                "fiscal_year": st.column_config.TextColumn("Exercice"),
-                "legal_basis": st.column_config.TextColumn("Base légale invoquée"),
-                "duties": st.column_config.NumberColumn("Droits (€)", format="%.0f"),
-                "interest": st.column_config.NumberColumn("Intérêts (€)", format="%.0f"),
-                "penalty_rate": st.column_config.NumberColumn("Majoration (%)", format="%.0f"),
-                "penalties": st.column_config.NumberColumn("Majorations (€)", format="%.0f"),
-                "position": st.column_config.SelectboxColumn("Position", options=["conteste", "partiel", "accepte"]),
-                "success_probability": st.column_config.SelectboxColumn("Succès",
-                                                                         options=["faible", "moyenne", "forte"]),
-                "status": st.column_config.TextColumn("Statut"),
-            },
-        )
-        if st.button("Enregistrer les chefs de redressement", icon=":material/save:"):
-            keep_ids = set()
-            for row in edited.to_dict("records"):
-                if not row.get("title"):
-                    continue
-                values = {c: (None if pd.isna(row[c]) else row[c]) for c in cols}
-                label_to_code = {v: k for k, v in lib.labels.items()}
-                values["nature_code"] = label_to_code.get(values["nature_code"] or "") or (
-                    lib.suggest(values["title"], values["legal_basis"]))
-                if values["position"] is None:
-                    values["position"] = "conteste"
-                if pd.notna(row.get("id")):
-                    adj = session.get(Adjustment, int(row["id"]))
-                    for k, v in values.items():
-                        setattr(adj, k, v)
-                    keep_ids.add(adj.id)
-                else:
-                    keep_ids.add(svc.add_adjustment(session, case, **values).id)
-            for adj in list(case.adjustments):
-                if adj.id not in keep_ids:
-                    session.delete(adj)
-            st.toast("Chefs de redressement enregistrés.", icon=":material/check:")
-            st.rerun()
+        render_adjustments_tab(case.id, TODAY, settings)
 
     # ------------------------------------------------------------------ Échéances
     with tabs[3]:

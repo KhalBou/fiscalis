@@ -160,9 +160,26 @@ def seed(session, today: date) -> None:
     svc.record_notification(session, ct, "AVIS_MISE_EN_RECOUVREMENT", received_on=d(250), confirmed=True,
                             user="Démo")
     svc.record_notification(session, ct, "RECLAMATION_DEPOSEE", received_on=d(150), confirmed=True, user="Démo")
-    svc.add_adjustment(session, ct, "Autoliquidation — opérations intracommunautaires", tax="TVA",
-                       fiscal_year="2021", legal_basis="CGI art. 283", duties=640_000, interest=70_000,
-                       penalty_rate=10, penalties=64_000, success_probability="moyenne", status="Réclamation")
+    auto = svc.add_adjustment(session, ct, "Autoliquidation — opérations intracommunautaires", tax="TVA",
+                              fiscal_year="2021", legal_basis="CGI art. 283", duties=640_000, interest=70_000,
+                              penalty_rate=10, penalties=64_000, success_probability="moyenne", status="Réclamation",
+                              argument="Preuve du transport et qualité d'assujetti du preneur établies (pièces 1 à 6).",
+                              provision=300_000)
+    siege = svc.add_adjustment(session, ct, "TVA sur frais de siège refacturés", tax="TVA", fiscal_year="2021",
+                               legal_basis="CGI art. 271", duties=85_000, interest=9_000, success_probability="forte",
+                               status="Abandonné en commission")
+    # Suivi par étape (fictif) : le second chef, abandonné en commission, figure encore dans l'AMR et
+    # n'a pas été repris dans la réclamation — deux alertes de cohérence attendues.
+    from db import adjustments as adj_svc
+
+    for stage, status, duties, motivated in (("pr", "maintenu", 640_000, None), ("roc", "maintenu", 640_000, True),
+                                             ("commission", "maintenu", 640_000, None),
+                                             ("amr", "maintenu", 640_000, None),
+                                             ("reclamation", "maintenu", 640_000, None)):
+        adj_svc.set_stage(session, auto, stage, status=status, duties=duties, motivated=motivated)
+    for stage, status, duties, motivated in (("pr", "maintenu", 85_000, None), ("roc", "maintenu", 85_000, None),
+                                             ("commission", "abandonne", 0, None), ("amr", "maintenu", 85_000, None)):
+        adj_svc.set_stage(session, siege, stage, status=status, duties=duties, motivated=motivated)
 
     # 4. Recouvrement : acte de poursuite reçu il y a 40 jours
     svc.record_notification(session, ct, "ACTE_DE_POURSUITE", received_on=d(40), confirmed=True, user="Démo",

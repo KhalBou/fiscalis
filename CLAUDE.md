@@ -37,16 +37,20 @@ core/deadlines/         moteur de délais en Python pur
 core/workflow.py        phases de procédure et transitions déclenchées par les notifications
 core/documents.py       GED : catégories, SHA-256, extraction de texte, requêtes FTS5 sûres, aperçu PDF
 core/checklist.py       bibliothèque des pièces par nature de chef, dates cibles
+core/penalties.py       intérêt de retard (1727), majorations (1728, 1729), risque (rules/penalites.yaml)
+core/adjustments.py     suivi des chefs par étape (PR → CE) et alertes de cohérence
 core/analysis/          analyse des notifications : classifier.py (règles locales), ai.py (Claude,
                         optionnel, pseudonymisation), schemas.py (Pydantic)
-core/exports/           exports (bordereau de pièces .docx / PDF)
+core/exports/           exports (bordereau .docx / PDF, classeurs Excel)
 db/                     SQLAlchemy 2.x (models.py, session.py) + journal d'audit ; Alembic
   services.py           dossiers, notifications, génération des échéances, paramètres
   ged.py                dépôt, versions, intégrité, recherche plein texte, bordereaux
   checklists.py         pièces à fournir ; referentials.py : édition des YAML avec historique
   analysis.py           parcours dépôt → classification → validation humaine → génération
-rules/                  référentiels YAML éditables (délais, pièces par chef, types de notification)
-ui/                     theme.py, components.py, ged_widgets.py, case_ged.py, state.py
+  adjustments.py        étapes des chefs, alertes, risque du dossier
+rules/                  référentiels YAML (délais, pièces par chef, types de notification, pénalités)
+ui/                     theme.py, components.py, ged_widgets.py, case_ged.py, case_adjustments.py,
+                        analysis_flow.py, state.py
 uploads/                fichiers déposés (par dossier et empreinte) — jamais versionné
 scripts/                seed_demo.py (données fictives), puis daily_digest.py (itération 5)
 tests/                  pytest ; tests/test_deadlines.py = cas de test juridiques obligatoires

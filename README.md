@@ -64,5 +64,7 @@ ruff check . && mypy
   imprimés et mots-clés, extraction des dates d'émission, exercices, impôts et délai mentionné,
   option IA (Claude) désactivée par défaut avec pseudonymisation, validation champ par champ,
   génération des échéances, chefs de redressement et pièces à fournir.
-- Itérations suivantes : chefs de redressement et calculateurs (4), courriers, ICS, digest
-  e-mail, authentification et Dockerfile (5).
+- **Itération 4 (chefs de redressement et calculateurs)** : suivi de chaque chef par étape (PR →
+  Conseil d'État) avec alertes de cohérence, intérêt de retard et majorations sourcés, risque
+  résiduel par chef et par portefeuille, exports Excel.
+- Itération suivante : courriers, ICS, digest e-mail, authentification et Dockerfile (5).

@@ -45,6 +45,12 @@ with tab_general:
                                            value=settings.checklist_margin,
                                            help="Date cible d'une pièce = date de sécurité de l'échéance moins cette "
                                                 "marge.")
+        st.markdown("**Simulateur de risque** — probabilité de succès du contribuable (hypothèses de travail)")
+        p1, p2, p3 = st.columns(3)
+        probs = settings.success_probabilities
+        p_low = p1.slider("Faible", 0, 100, round(probs.get("faible", 0.25) * 100), format="%d %%")
+        p_mid = p2.slider("Moyenne", 0, 100, round(probs.get("moyenne", 0.5) * 100), format="%d %%")
+        p_high = p3.slider("Forte", 0, 100, round(probs.get("forte", 0.75) * 100), format="%d %%")
         server_off = ai.globally_disabled()
         ai_enabled = st.toggle(
             "Analyse assistée par IA (Claude, API Anthropic)", value=settings.ai_enabled and not server_off,
@@ -65,6 +71,8 @@ with tab_general:
                 svc.save_setting(session, "reminder_days", sorted(reminders, reverse=True))
                 svc.save_setting(session, "imminent_days", int(imminent))
                 svc.save_setting(session, "checklist_margin", int(checklist_margin))
+                svc.save_setting(session, "success_probabilities",
+                                 {"faible": p_low / 100, "moyenne": p_mid / 100, "forte": p_high / 100})
                 svc.save_setting(session, "ai_enabled", bool(ai_enabled) and not server_off)
             st.toast("Paramètres enregistrés (modification tracée au journal d'audit).", icon=":material/check:")
 

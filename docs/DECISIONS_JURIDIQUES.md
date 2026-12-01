@@ -76,3 +76,23 @@ ou une `vigilance`, la date prudente est la plus tardive des variantes.
 Non retenus faute de confirmation sur le BOFiP : le numéro d'imprimé de l'avis de mise en
 recouvrement, et le n° 3909 cité dans le prompt initial. Ces courriers sont reconnus par mots-clés
 seulement.
+
+## Calculateurs (itération 4, textes relus le 01/12/2026)
+
+| Élément | Retenu | Source | Statut |
+|---|---|---|---|
+| Taux de l'intérêt de retard | 0,20 % par mois, au mois entier | CGI art. 1727, III | À confirmer : Légifrance signale l'article en « abrogation différée » (version en vigueur depuis le 16/02/2025) |
+| Point de départ | 1er jour du mois suivant l'exigibilité ; IR : 1er juillet N+1 (hors plus-values immobilières) | CGI art. 1727, IV, 1 ; BOI-CF-INF-10-10-20 § 60-70 | Vérifié |
+| Point d'arrêt | **Choisi par l'utilisateur** : mois de la PR (1728/1729 appliqués, période PR → mise en recouvrement neutralisée), mois du dépôt (déclaration rectificative, L. 62), mois du paiement (principe) | CGI art. 1727, IV, 1, 3 et 4 ; BOI-CF-INF-10-10-20 § 110-130 | Vérifié — **question ouverte** : point d'arrêt d'une rectification de bonne foi sans majoration (le texte ne le vise pas expressément ; l'exemple du BOI § 150 arrête l'intérêt au mois de la PR) |
+| Réductions | L. 62 : 70 % de l'intérêt ; 1727 V : réduction de 50 % | LPF L. 62 ; CGI art. 1727, V | Vérifié (1727 V : à confirmer avec l'article) |
+| Majorations 1728 | 10 % / 40 % / 80 % | CGI art. 1728, 1 (version en vigueur depuis le 21/02/2026) | Vérifié |
+| Majorations 1729 | 40 % manquement délibéré ; 80 % abus de droit (40 % si ni initiateur principal ni principal bénéficiaire) ; 80 % manœuvres frauduleuses | CGI art. 1729 | Vérifié |
+| Cumul | L'intérêt de retard s'ajoute aux majorations ; base = droits hors majorations | BOI-CF-INF-10-10-20 § 30-40 et 150 | Vérifié |
+| Arrondi | Aucun (montants au centime) | — | Choix technique |
+
+Alertes de suivi des chefs de redressement : réponse aux observations non motivée (LPF L. 57, cité au
+BOI-CF-IOR-10-30 § 180) ; imposition excédant les bases proposées (BOI-CF-IOR-10-50-10 § 840).
+
+Simulateur de risque : probabilités de succès par défaut (faible 25 %, moyenne 50 %, forte 75 %)
+**purement indicatives et paramétrables** ; deux lectures IFRIC 23 (valeur attendue, montant le plus
+probable) ; un chef sans probabilité est retenu pour son enjeu total.
