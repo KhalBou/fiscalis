@@ -13,6 +13,13 @@ Dépôt extrait le 01/12/2026 du dépôt de veille fiscale (historique conservé
 
 Voir `CLAUDE.md` (architecture et règles) et `docs/DECISIONS_JURIDIQUES.md` (choix de computation).
 
+## Démarrage depuis le navigateur (GitHub Codespaces — données fictives uniquement)
+
+Sur la page du dépôt GitHub : bouton **Code** → onglet **Codespaces** → **Create codespace on main**.
+L'environnement s'installe, charge les données de démonstration fictives et ouvre l'application
+(port 8501). Le codespace est hébergé par GitHub : **n'y déposez aucune donnée réelle** (règle de
+confidentialité n° 4) ; l'usage réel se fait sur un poste ou un serveur interne.
+
 ## Démarrage (démonstration, données fictives)
 
 ```bash
