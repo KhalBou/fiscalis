@@ -12,3 +12,4 @@ python-docx>=1.1
 fpdf2>=2.7
 pypdfium2>=4.30
 anthropic>=0.70  # option IA, désactivée par défaut
+openpyxl>=3.1

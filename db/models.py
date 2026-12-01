@@ -5,7 +5,19 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import JSON, Boolean, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, func
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    Date,
+    DateTime,
+    ForeignKey,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -164,10 +176,29 @@ class Adjustment(TimestampMixin, Base):
     case: Mapped[Case] = relationship(back_populates="adjustments")
     documents: Mapped[list[Document]] = relationship(secondary="document_adjustments", back_populates="adjustments")
     checklist_items: Mapped[list[ChecklistItem]] = relationship(back_populates="adjustment")
+    stages: Mapped[list[AdjustmentStage]] = relationship(back_populates="adjustment", cascade="all, delete-orphan")
 
     @property
     def total_at_stake(self) -> float:
         return float(self.duties or 0) + float(self.interest or 0) + float(self.penalties or 0)
+
+
+class AdjustmentStage(TimestampMixin, Base):
+    """Situation d'un chef de redressement à une étape de la procédure (PR, réponse, commission, AMR…)."""
+
+    __tablename__ = "adjustment_stages"
+    __table_args__ = (UniqueConstraint("adjustment_id", "stage", name="uq_adjustment_stage"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    adjustment_id: Mapped[int] = mapped_column(ForeignKey("adjustments.id", ondelete="CASCADE"))
+    stage: Mapped[str] = mapped_column(String(20))
+    status: Mapped[str] = mapped_column(String(20))  # maintenu | partiel | abandonne
+    duties: Mapped[float | None] = mapped_column(Numeric(16, 2))
+    motivated: Mapped[bool | None] = mapped_column(Boolean)
+    decided_on: Mapped[date | None] = mapped_column(Date)
+    note: Mapped[str | None] = mapped_column(Text)
+
+    adjustment: Mapped[Adjustment] = relationship(back_populates="stages")
 
 
 class Actor(TimestampMixin, Base):

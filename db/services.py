@@ -92,6 +92,8 @@ class AppSettings:
     reminder_days: list[int] = field(default_factory=lambda: [30, 15, 7, 3, 1])
     imminent_days: int = 7
     checklist_margin: int = 5  # jours ouvrés entre la date cible des pièces et la date de sécurité
+    # Probabilités de succès du contribuable (simulateur de risque) : hypothèses paramétrables
+    success_probabilities: dict = field(default_factory=lambda: {"faible": 0.25, "moyenne": 0.50, "forte": 0.75})
     ai_enabled: bool = False  # IA désactivée par défaut (règle n° 4)
     user_name: str = "Utilisateur"
 
