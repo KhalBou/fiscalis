@@ -9,9 +9,10 @@ st.set_page_config(page_title="Fiscalis", page_icon=":material/balance:", layout
 from core.auth import can_admin, can_edit  # noqa: E402
 from ui.auth import authenticate, sidebar_identity  # noqa: E402
 from ui.components import footer  # noqa: E402
-from ui.state import bootstrap, demo_mode  # noqa: E402
+from ui.state import bootstrap, configure_demo_storage, demo_mode  # noqa: E402
 from ui.theme import inject_theme, palette  # noqa: E402
 
+configure_demo_storage()
 inject_theme()
 _mode = "dark" if palette()["bg"] != "#FAFAF7" else "light"
 _assets = Path(__file__).parent / "assets"
@@ -22,7 +23,7 @@ bootstrap()
 if demo_mode():
     st.html('<div class="fx-demo"><span class="pill">Démo</span><span><b>Données fictives uniquement.</b> '
             "Ne saisissez et ne déposez aucune donnée réelle : cette instance est hébergée hors de votre "
-            "infrastructure et son contenu est effacé à chaque redémarrage.</span></div>")
+            "infrastructure et son contenu peut être effacé à tout moment.</span></div>")
 
 pages: list = []
 if demo_mode():

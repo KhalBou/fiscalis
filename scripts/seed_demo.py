@@ -34,6 +34,10 @@ from db.session import (
     upgrade_schema,
 )
 
+# À incrémenter à chaque évolution du jeu de démonstration : l'instance de démonstration ouvre alors une
+# base neuve (le disque de Community Cloud n'est pas toujours effacé au redémarrage).
+DEMO_VERSION = 2
+
 
 def _pdf(title: str, body: str) -> bytes:
     from fpdf import FPDF

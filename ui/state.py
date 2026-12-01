@@ -70,6 +70,19 @@ def demo_mode() -> bool:
     return value.strip().lower() in ("1", "true", "oui", "yes")
 
 
+def configure_demo_storage() -> None:
+    """Mode démonstration sans base imposée : une base et un dossier de pièces par version du jeu fictif,
+    pour que chaque mise à jour de l'exemple soit visible même si le disque n'a pas été effacé.
+    À appeler avant tout accès à la base."""
+    if not demo_mode() or os.environ.get("FISCALIS_DATABASE_URL"):
+        return
+    from db.session import DEFAULT_DB_PATH
+    from scripts.seed_demo import DEMO_VERSION
+
+    os.environ["FISCALIS_DATABASE_URL"] = f"sqlite:///{DEFAULT_DB_PATH.with_name(f'demo_v{DEMO_VERSION}.db')}"
+    os.environ.setdefault("FISCALIS_UPLOADS_DIR", str(DEFAULT_DB_PATH.parents[1] / "uploads" / f"demo_v{DEMO_VERSION}"))
+
+
 @st.cache_resource(show_spinner="Chargement des données de démonstration fictives…")
 def _demo_data_loaded() -> bool:
     """Une fois par démarrage du serveur : le disque de Community Cloud est effacé à chaque redémarrage."""

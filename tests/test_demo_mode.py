@@ -26,3 +26,20 @@ def test_mode_demo_variable(monkeypatch):
     assert demo_mode()
     monkeypatch.setenv("FISCALIS_DEMO", "non")
     assert not demo_mode()
+
+
+def test_base_de_demo_par_version(monkeypatch):
+    from scripts.seed_demo import DEMO_VERSION
+    from ui.state import configure_demo_storage
+
+    monkeypatch.delenv("FISCALIS_DATABASE_URL", raising=False)
+    monkeypatch.delenv("FISCALIS_UPLOADS_DIR", raising=False)
+    monkeypatch.setenv("FISCALIS_DEMO", "1")
+    configure_demo_storage()
+    import os
+
+    assert os.environ["FISCALIS_DATABASE_URL"].endswith(f"demo_v{DEMO_VERSION}.db")
+    assert os.environ["FISCALIS_UPLOADS_DIR"].endswith(f"demo_v{DEMO_VERSION}")
+    monkeypatch.setenv("FISCALIS_DATABASE_URL", "sqlite:///autre.db")
+    configure_demo_storage()  # une base imposée n'est jamais remplacée
+    assert os.environ["FISCALIS_DATABASE_URL"] == "sqlite:///autre.db"
