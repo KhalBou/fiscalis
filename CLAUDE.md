@@ -28,7 +28,7 @@ Toute question juridique ambiguë (point de départ, délai franc, report) est p
 ## Architecture
 
 ```
-app.py                  point d'entrée : thème, navigation (st.navigation / st.Page), pied de page
+streamlit_app.py        point d'entrée : thème, navigation (st.navigation / st.Page), pied de page
 app_pages/              une page Streamlit par écran ; aucune règle métier ici
 core/deadlines/         moteur de délais en Python pur
   calendar_fr.py        jours fériés (France métropolitaine), jours ouvrés, report
@@ -91,5 +91,5 @@ pytest --cov=core                 # tests + couverture
 ruff check . && mypy              # qualité
 alembic upgrade head              # schéma de base
 python scripts/seed_demo.py       # données fictives de démonstration
-streamlit run app.py              # lancer l'application
+streamlit run streamlit_app.py    # lancer l'application
 ```

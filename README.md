@@ -17,7 +17,7 @@ Voir `CLAUDE.md` (architecture et règles) et `docs/DECISIONS_JURIDIQUES.md` (ch
 
 1. Sur https://share.streamlit.io, connectez votre compte GitHub (autorisez l'accès aux dépôts privés).
 2. **Create app** → *Deploy a public app from GitHub* : dépôt `KhalBou/fiscalis`, branche `main`,
-   fichier principal `app.py`.
+   fichier principal `streamlit_app.py`.
 3. **Advanced settings** : Python 3.11 ; dans **Secrets**, collez le contenu de
    `.streamlit/secrets.toml.example` (au minimum `FISCALIS_DEMO = "1"`).
 4. **Deploy**.
@@ -39,10 +39,10 @@ confidentialité n° 4) ; l'usage réel se fait sur un poste ou un serveur inter
 cd fiscalis   # racine du dépôt cloné
 pip install -r requirements-dev.txt
 python scripts/seed_demo.py --reset   # base de démonstration fictive dans data/
-streamlit run app.py
+streamlit run streamlit_app.py
 ```
 
-Sans données de démonstration, `streamlit run app.py` crée une base vide et applique les migrations.
+Sans données de démonstration, `streamlit run streamlit_app.py` crée une base vide et applique les migrations.
 
 ## Qualité
 

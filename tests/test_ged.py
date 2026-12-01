@@ -53,11 +53,10 @@ def test_recherche_insensible_aux_accents_et_filtres(session, case):
 
 
 def test_doublon_et_versions(session, case, uploads):
-    v1 = ged.add_document(session, case, "pr.pdf", make_pdf("v1"), title="Mémoire", category="juridictionnel",
-                          user="Me")
+    first = make_pdf("v1")  # mêmes octets réutilisés : le PDF généré contient un horodatage
+    v1 = ged.add_document(session, case, "pr.pdf", first, title="Mémoire", category="juridictionnel", user="Me")
     with pytest.raises(ged.DuplicateDocumentError) as err:
-        ged.add_document(session, case, "copie.pdf", make_pdf("v1"), title="Copie", category="juridictionnel",
-                         user="Me")
+        ged.add_document(session, case, "copie.pdf", first, title="Copie", category="juridictionnel", user="Me")
     assert err.value.existing.id == v1.id
     v2 = ged.add_document(session, case, "pr2.pdf", make_pdf("v2"), title="Mémoire", category="juridictionnel",
                           user="Me", new_version_of=v1)

@@ -1,5 +1,6 @@
 import io
 import sqlite3
+from datetime import UTC, datetime
 
 import docx
 import pytest
@@ -10,6 +11,7 @@ from core import documents as docs
 
 def make_pdf(text: str = "Proposition de rectification - prix de transfert") -> bytes:
     pdf = FPDF()
+    pdf.set_creation_date(datetime(2026, 1, 1, tzinfo=UTC))  # octets déterministes (détection des doublons)
     pdf.add_page()
     pdf.set_font("helvetica", size=12)
     pdf.multi_cell(0, 8, text=text)
