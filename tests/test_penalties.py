@@ -47,6 +47,13 @@ def test_mois():
     assert first_day_next_month(date(2026, 12, 15)) == date(2027, 1, 1)
 
 
+def test_point_d_arret_par_defaut_mois_de_la_pr():
+    # Décision validée le 01/12/2026 : rectification de bonne foi sans majoration -> mois de la PR
+    first = RULES.interet_retard.points_arret[0]
+    assert first.code == "mois_pr" and "bonne foi" in first.note
+    assert not any(s.statut.value == "a_verifier" for s in first.sources)
+
+
 def test_interet_is_arrete_au_mois_de_la_pr():
     # Solde d'IS exigible le 15/05/2023, PR notifiée en avril 2026 : 35 mois × 0,20 % = 7 %
     r = compute_interest(RULES, 100_000, due_date=date(2023, 5, 15), stop_date=date(2026, 4, 15),

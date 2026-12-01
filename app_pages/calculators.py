@@ -47,7 +47,9 @@ with tab_interest:
                             help="Ex. : solde d'IS exigible le 15 du 4e mois suivant la clôture.")
     stop_codes = [p.code for p in RULES.interet_retard.points_arret]
     stop_code = c2.selectbox("Point d'arrêt", stop_codes,
-                             format_func=lambda c: RULES.stop_point(c).libelle)
+                             format_func=lambda c: RULES.stop_point(c).libelle,
+                             help="Rectification (avec ou sans majoration) : mois de la proposition de rectification "
+                                  "— décision validée le 01/12/2026.")
     stop_date = c2.date_input("Mois du point d'arrêt (date de la PR, du dépôt ou du paiement)", value=TODAY,
                               format="DD/MM/YYYY")
     st.caption(f"Source du point d'arrêt : {RULES.stop_point(stop_code).sources[0].ref}")

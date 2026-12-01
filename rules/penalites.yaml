@@ -17,8 +17,8 @@ interet_retard:
        sources: [{ref: "CGI art. 1727, V", verifie_le: 2026-12-01, statut: a_verifier}]}
   points_arret:
     - {code: mois_pr, libelle: "Dernier jour du mois de la proposition de rectification",
-       note: "Lorsqu'il est fait application de l'article 1728 ou 1729 ; la période entre la PR et la mise en recouvrement est neutralisée.",
-       sources: [{ref: "CGI art. 1727, IV, 3 et 4 ; BOI-CF-INF-10-10-20 § 110 et 130", verifie_le: 2026-12-01, statut: verifie}]}
+       note: "Rectifications, avec majoration 1728 ou 1729 comme de bonne foi sans majoration (décision validée le 01/12/2026) ; la période entre la PR et la mise en recouvrement est neutralisée.",
+       sources: [{ref: "CGI art. 1727, IV, 3 et 4 ; BOI-CF-INF-10-10-20 § 110, 130 et 150", verifie_le: 2026-12-01, statut: verifie}]}
     - {code: mois_depot, libelle: "Dernier jour du mois du dépôt de la déclaration rectificative ou de régularisation",
        note: "Déclaration rectificative, notamment V de l'article 1727 ou régularisation L. 62.",
        sources: [{ref: "BOI-CF-INF-10-10-20 § 120", verifie_le: 2026-12-01, statut: verifie}]}
