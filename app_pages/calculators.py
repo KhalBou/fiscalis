@@ -111,7 +111,7 @@ with tab_portfolio:
             ui.kpi_card("Risque attendu", ui.euros(df["Risque attendu (€)"].sum()), "valeur attendue", index=1)
         with k3:
             ui.kpi_card("Provisionné", ui.euros(df["Provisionné (€)"].sum()), "montants saisis par chef", index=2)
-        st.dataframe(df, hide_index=True, use_container_width=True, column_config={
+        st.dataframe(df, hide_index=True, width="stretch", column_config={
             c: st.column_config.NumberColumn(format="%.0f €") for c in df.columns if c.endswith("(€)")})
         st.caption("Probabilités de succès retenues : " + ", ".join(
             f"{k} {round(v * 100)} %" for k, v in settings.success_probabilities.items())

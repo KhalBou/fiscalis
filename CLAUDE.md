@@ -29,7 +29,8 @@ Toute question juridique ambiguë (point de départ, délai franc, report) est p
 
 ```
 streamlit_app.py        point d'entrée : thème, navigation (st.navigation / st.Page), pied de page
-app_pages/              une page Streamlit par écran ; aucune règle métier ici
+app_pages/              une page Streamlit par écran ; aucune règle métier ici (tour.py : présentation, mode démo)
+assets/                 logos SVG (st.logo, variantes clair / sombre)
 core/deadlines/         moteur de délais en Python pur
   calendar_fr.py        jours fériés (France métropolitaine), jours ouvrés, report
   rules.py              schéma Pydantic + chargement de rules/delais.yaml
@@ -56,7 +57,7 @@ ui/                     theme.py, components.py, auth.py, state.py, ged_widgets.
                         case_adjustments.py, case_letters.py, calendar_export.py, analysis_flow.py
 templates/courriers/    modèles Word versionnés (scripts/build_letter_templates.py)
 uploads/                fichiers déposés (par dossier et empreinte) — jamais versionné
-scripts/                seed_demo.py (données fictives), daily_digest.py (récapitulatif, SMTP interne)
+scripts/                seed_demo.py (données fictives ; scénario dans docs/PRESENTATION.md), daily_digest.py (récapitulatif, SMTP interne)
 Dockerfile, docker-compose.yml   déploiement interne (services app et digest)
 tests/                  pytest ; tests/test_deadlines.py = cas de test juridiques obligatoires
 ```

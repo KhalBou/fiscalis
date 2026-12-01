@@ -9,7 +9,7 @@ from streamlit.testing.v1 import AppTest
 APP_DIR = Path(__file__).resolve().parents[1]
 PAGES = ["app_pages/audit.py", "app_pages/dashboard.py",
          "app_pages/cases.py", "app_pages/deadlines.py", "app_pages/new_notification.py",
-         "app_pages/settings.py", "app_pages/documents.py", "app_pages/calculators.py"]
+         "app_pages/settings.py", "app_pages/documents.py", "app_pages/calculators.py", "app_pages/tour.py"]
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -41,6 +41,20 @@ def _run(path, **query):
 def test_page_sans_exception(path):
     at = _run(path)
     assert not at.exception, at.exception
+
+
+def test_dossiers_vue_tableau_et_cartes():
+    at = _run("app_pages/cases.py")
+    assert any(b.label == "Ouvrir la fiche" for b in at.button)  # vue « Cartes » par défaut
+    at.segmented_control[0].set_value("Tableau").run()
+    assert not at.exception, at.exception
+    assert at.dataframe
+
+
+def test_presentation_couvre_le_cycle():
+    at = _run("app_pages/tour.py")
+    assert sum(1 for b in at.button if b.label.startswith("Ouvrir ")) >= 5
+    assert not any(b.disabled for b in at.button)  # tous les dossiers cités existent dans la démo
 
 
 def test_fiche_dossier():

@@ -1,11 +1,14 @@
 """Liste des dossiers et création d'un dossier."""
 
+from html import escape
+
 import pandas as pd
 import streamlit as st
 from sqlalchemy import select
 
 from core.deadlines import calendar_fr as cal
-from core.workflow import PROCEDURE_LABELS, phase
+from core.deadlines.engine import countdown_label, days_left
+from core.workflow import PROCEDURE_LABELS, StepState, phase, stepper
 from db import services as svc
 from db.models import Entity
 from ui import components as ui
@@ -77,9 +80,12 @@ def new_case_dialog() -> None:
         open_case(case_id)
 
 
-top_left, top_right = st.columns([3, 1], vertical_alignment="bottom")
+top_left, top_mid, top_right = st.columns([1.6, 1.4, 1], vertical_alignment="bottom")
 with top_left:
     show_closed = st.toggle("Afficher les dossiers clos", value=False)
+with top_mid:
+    view = st.segmented_control("Affichage", ["Cartes", "Tableau"], default="Cartes",
+                                label_visibility="collapsed") or "Cartes"
 with top_right:
     if st.button("Nouveau dossier", icon=":material/create_new_folder:", width="stretch"):
         new_case_dialog()
@@ -89,7 +95,13 @@ with db() as session:
     data = []
     for c in cases:
         nxt = svc.next_deadline(c, TODAY)
+        steps = stepper(c.phase)
+        done_steps = sum(1 for _, state in steps if state is not StepState.TODO)
         data.append({
+            "_progress": done_steps / len(steps) if steps else 0,
+            "_next_date": nxt.display_date if nxt else None,
+            "_next_label": nxt.label if nxt else None,
+            "_status": c.status,
             "id": c.id,
             "Référence": c.reference,
             "Dossier": c.title,
@@ -105,12 +117,43 @@ with db() as session:
 if not data:
     ui.card('<div class="fx-next-title">Aucun dossier</div><div class="fx-muted">Créez votre premier dossier '
             "avec le bouton « Nouveau dossier ».</div>")
+elif view == "Cartes":
+    cols = st.columns(3, gap="medium")
+    for index, row in enumerate(data):
+        with cols[index % 3], st.container(key=f"casecard_{row['id']}"):
+            nd = row["_next_date"]
+            if nd:
+                n = days_left(nd, TODAY)
+                tone = ui.tone_for_days(n)
+                next_value = (f'<div class="v {tone}">{cal.format_date_fr(nd)} '
+                              f'{ui.badge(countdown_label(nd, TODAY), tone)}</div>')
+                next_label = f'<div class="fx-case-next">{escape(row["_next_label"] or "")}</div>'
+            else:
+                next_value = '<div class="v">—</div>'
+                next_label = '<div class="fx-case-next">Aucun délai en cours</div>'
+            status = ui.badge("Clos", "neutral") if row["_status"] == "clos" else ui.badge(row["Procédure"], "accent")
+            stake = ui.euros(row["Enjeu contesté"]) if row["Enjeu contesté"] else "—"
+            pct = 100 if row["_status"] == "clos" else round(row["_progress"] * 100)
+            ui.html(
+                f'<div class="fx-case-head"><div class="fx-case-ref">{escape(row["Référence"])}</div>{status}</div>'
+                f'<div class="fx-case-title">{escape(row["Dossier"])}</div>'
+                f'<div class="fx-case-entity">{escape(row["Entité"])}'
+                f'{" · " + escape(row["Responsable"]) if row["Responsable"] else ""}</div>'
+                f'<div class="fx-progress" title="Avancement de la procédure"><span style="width:{pct}%"></span></div>'
+                f'<div class="fx-case-phase"><span>{escape(row["Phase"])}</span><span>{pct} %</span></div>'
+                f'<div class="fx-case-grid"><div><div class="k">Prochaine échéance</div>{next_value}{next_label}</div>'
+                f'<div><div class="k">Enjeu contesté</div><div class="v">{stake}</div>'
+                f"</div></div>"
+            )
+            if st.button("Ouvrir la fiche", key=f"open_{row['id']}", icon=":material/arrow_forward:",
+                         type="tertiary"):
+                open_case(row["id"])
 else:
-    df = pd.DataFrame(data)
+    df = pd.DataFrame(data).drop(columns=["_progress", "_next_date", "_next_label", "_status"])
     event = st.dataframe(
         df.drop(columns=["id"]),
         hide_index=True,
-        use_container_width=True,
+        width="stretch",
         on_select="rerun",
         selection_mode="single-row",
         column_config={"Enjeu contesté": st.column_config.NumberColumn(format="%.0f €")},

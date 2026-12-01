@@ -135,10 +135,13 @@ def seed(session, today: date) -> None:
         delivery_mode="lrar", first_presentation_on=d(21), issued_on=d(24))
     svc.add_adjustment(session, vc, "Prix de transfert — redevance de marque", tax="IS", fiscal_year="2022",
                        legal_basis="CGI art. 57", duties=1_250_000, interest=120_000, penalty_rate=40,
-                       penalties=500_000, success_probability="moyenne", status="Maintenu (PR)")
+                       penalties=500_000, success_probability="moyenne", status="Maintenu (PR)",
+                       argument="Taux de 3 % dans l'intervalle interquartile de l'étude de comparables (2,1 %–4,0 %).",
+                       provision=600_000)
     svc.add_adjustment(session, vc, "Dépréciation de titres de participation", tax="IS", fiscal_year="2023",
                        legal_basis="CGI art. 39, 1-5°", duties=430_000, interest=25_000,
-                       success_probability="forte", status="Maintenu (PR)")
+                       success_probability="forte", status="Maintenu (PR)",
+                       argument="Valeur d'utilité fondée sur les flux de trésorerie actualisés (rapport d'expert).")
     svc.add_adjustment(session, vc, "TVA déductible sur frais de siège", tax="TVA", fiscal_year="2022",
                        legal_basis="CGI art. 271", duties=210_000, interest=20_000, position="partiel",
                        success_probability="faible", status="Maintenu (PR)")
@@ -206,6 +209,100 @@ def seed(session, today: date) -> None:
                   "départementale des impôts directs et des taxes sur le chiffre d'affaires, vous disposez d'un délai "
                   "de trente jours à compter de la réception de la présente.")
     analysis.start_analysis(session, vc, "reponse_observations.pdf", letter, user="Démo")
+
+    seed_showcase(session, today, vc=vc, industrie=industrie, distribution=distribution)
+
+
+def seed_showcase(session, today: date, *, vc: Case, industrie, distribution) -> None:
+    """Compléments de présentation : tout le cycle, du contrôle sur pièces à l'appel, et un dossier clos."""
+    from db import adjustments as adj_svc
+
+    d = lambda n: today - timedelta(days=n)  # noqa: E731
+    holding = svc.create_entity(session, "Exemple Holding SA", siren="000000004", tax_group_head=False,
+                                revenue_under_l57a=False, revenue_under_l52=False, securities_over_7_6m=True)
+
+    # Dossier phare : chefs suivis par étape, réunion et chronologie enrichie
+    svc.add_adjustment(session, vc, "Crédit d'impôt recherche — dépenses de personnel", tax="IS",
+                       fiscal_year="2023", legal_basis="CGI art. 244 quater B", duties=180_000, interest=12_000,
+                       success_probability="forte", status="Maintenu (PR)",
+                       argument="Qualification des chercheurs établie par les diplômes et les fiches de poste.")
+    session.flush()
+    session.refresh(vc)
+    adj_svc.initialize_from_pr(session, vc, on=d(20))
+    svc.add_event(session, vc, d(150), "reunion", "Réunion de lancement avec le vérificateur",
+                  "Remise du FEC et de la documentation prix de transfert.")
+    svc.add_event(session, vc, d(60), "reunion", "Réunion de synthèse",
+                  "Le vérificateur annonce trois chefs de rectification.")
+    svc.add_event(session, vc, d(8), "reunion", "Réunion interne de préparation des observations",
+                  "Répartition des travaux : prix de transfert (cabinet), dépréciation et CIR (direction fiscale).")
+
+    # Contrôle sur pièces : demande de documentation prix de transfert (L. 13 B)
+    tp = svc.create_case(session, entity=industrie, reference="CP-2026-06",
+                         title="Demande de documentation prix de transfert 2024",
+                         procedure_type="controle_sur_pieces", opened_on=d(12), taxes="IS", periods="2024",
+                         tax_office="DVNI — pôle prix de transfert (fictif)", owner="Juriste fiscal")
+    svc.record_notification(session, tp, "DEMANDE_DOCUMENTATION_TP", received_on=d(12), confirmed=True,
+                            user="Démo")
+    ged.add_document(session, tp, "demande_documentation_tp.pdf",
+                     _pdf("Demande de documentation prix de transfert (fictive)",
+                          "En application de l'article L. 13 B du livre des procédures fiscales, vous êtes invité à "
+                          "produire la documentation relative à la politique de prix de transfert de l'exercice 2024."),
+                     title="Demande de documentation (L. 13 B)", category="notification_admin", user="Démo",
+                     document_date=d(14))
+
+    # Contentieux : réclamation rejetée, requête au tribunal administratif à déposer
+    rj = svc.create_case(session, entity=distribution, reference="CT-2024-03",
+                         title="Contentieux IS 2019 — rejet de la réclamation",
+                         procedure_type="contentieux_assiette", opened_on=d(560), taxes="IS", periods="2019",
+                         tax_office="DIRCOFI fictive", owner="Directeur fiscal", external_counsel="Cabinet fictif")
+    svc.record_notification(session, rj, "AVIS_MISE_EN_RECOUVREMENT", received_on=d(540), confirmed=True,
+                            user="Démo")
+    svc.record_notification(session, rj, "RECLAMATION_DEPOSEE", received_on=d(430), confirmed=True, user="Démo")
+    rejet, _ = svc.record_notification(session, rj, "DECISION_REJET_RECLAMATION", received_on=d(35),
+                                       confirmed=True, user="Démo")
+    loyers = svc.add_adjustment(session, rj, "Loyers excessifs versés à une SCI liée", tax="IS", fiscal_year="2019",
+                                legal_basis="CGI art. 39, 1 — acte anormal de gestion", duties=320_000,
+                                interest=45_000, penalty_rate=40, penalties=128_000, success_probability="moyenne",
+                                position="conteste", provision=160_000, status="Rejet de la réclamation",
+                                argument="Loyer conforme au marché : expertise immobilière indépendante (pièce 4).")
+    for stage, duties, motivated in (("pr", 400_000, None), ("roc", 320_000, True), ("amr", 320_000, None),
+                                     ("reclamation", 320_000, True)):
+        adj_svc.set_stage(session, loyers, stage, status="partiel" if stage == "roc" else "maintenu",
+                          duties=duties, motivated=motivated)
+    ged.add_document(session, rj, "decision_rejet.pdf",
+                     _pdf("Décision de rejet de la réclamation (fictive)",
+                          "Votre réclamation est rejetée. Vous pouvez contester la présente décision devant le "
+                          "tribunal administratif dans un délai de deux mois à compter de sa réception."),
+                     title="Décision de rejet de la réclamation", category="notification_admin", user="Démo",
+                     phase="10_DECISION_ADMIN", document_date=d(38), adjustment_ids=[loyers.id], notification=rejet)
+
+    # Jugement du tribunal administratif partiellement défavorable : appel à apprécier
+    ta = svc.create_case(session, entity=holding, reference="TA-2023-11",
+                         title="Contentieux IS 2017-2018 — jugement du tribunal administratif",
+                         procedure_type="contentieux_assiette", opened_on=d(1100), taxes="IS", periods="2017, 2018",
+                         tax_office="DVNI (fictif)", owner="Directeur fiscal", external_counsel="Cabinet fictif")
+    svc.record_notification(session, ta, "REQUETE_TA_DEPOSEE", received_on=d(700), confirmed=True, user="Démo")
+    svc.record_notification(session, ta, "JUGEMENT_TA", received_on=d(20), confirmed=True, user="Démo")
+    mere = svc.add_adjustment(session, ta, "Régime mère-fille — condition de conservation des titres", tax="IS",
+                              fiscal_year="2017", legal_basis="CGI art. 145 et 216", duties=900_000,
+                              interest=150_000, success_probability="moyenne", status="Rejeté par le TA",
+                              provision=450_000)
+    frais = svc.add_adjustment(session, ta, "Frais de holding animatrice — TVA déductible", tax="TVA",
+                               fiscal_year="2018", legal_basis="CGI art. 271", duties=140_000, interest=21_000,
+                               success_probability="forte", status="Dégrevé par le TA")
+    for stage in ("pr", "roc", "amr", "reclamation", "ta"):
+        adj_svc.set_stage(session, mere, stage, status="maintenu", duties=900_000)
+        adj_svc.set_stage(session, frais, stage, status="abandonne" if stage == "ta" else "maintenu",
+                          duties=0 if stage == "ta" else 140_000)
+
+    # Dossier clos (historique)
+    clos = svc.create_case(session, entity=holding, reference="VC-2022-05",
+                           title="Vérification de comptabilité IS 2019-2020 — clos sans rectification",
+                           procedure_type="verification_comptabilite", opened_on=d(900), taxes="IS",
+                           periods="2019, 2020", tax_office="DIRCOFI fictive", owner="Directeur fiscal")
+    svc.add_event(session, clos, d(760), "cloture", "Avis d'absence de rectification",
+                  "Contrôle clos sans rectification.")
+    clos.status, clos.closed_on = "clos", d(760)
 
 
 def ensure_demo_data(session, today: date) -> bool:

@@ -148,7 +148,7 @@ def _checklists(case_id: int, today: date) -> None:
     if not late.empty:
         st.warning(f"{len(late)} pièce(s) non reçue(s) dont la date cible est dépassée.", icon=":material/schedule:")
     edited = st.data_editor(
-        df, hide_index=True, use_container_width=True, key="checklist_editor", disabled=["Pièce",
+        df, hide_index=True, width="stretch", key="checklist_editor", disabled=["Pièce",
                                                                                          "Chef de redressement"],
         column_config={
             "id": None,
@@ -211,7 +211,7 @@ def _exhibits(case_id: int, today: date, user: str) -> None:
                          f"{sheet.range_label}"):
             st.dataframe(pd.DataFrame([{"N°": i.number, "Intitulé": i.label,
                                         "Date": cal.format_date_fr(i.document_date) if i.document_date else "—"}
-                                       for i in sheet.items]), hide_index=True, use_container_width=True)
+                                       for i in sheet.items]), hide_index=True, width="stretch")
             base = docs.safe_download_name(f"Bordereau {sheet.title}", "x")[:-1]
             c1, c2, _ = st.columns([1, 1, 2])
             c1.download_button("Word", data=lambda s=sheet: to_docx(s), file_name=f"{base}.docx",
@@ -240,7 +240,7 @@ def _exhibits(case_id: int, today: date, user: str) -> None:
     selection = pd.DataFrame(doc_rows)
     selection["Ordre"] = pd.array([pd.NA] * len(selection), dtype="Int64")
     edited = st.data_editor(
-        selection, hide_index=True, use_container_width=True, key="exhibit_selection",
+        selection, hide_index=True, width="stretch", key="exhibit_selection",
         disabled=["Pièce", "Date", "Catégorie", "Confidentiel"],
         column_config={"id": None, "Ordre": st.column_config.NumberColumn(min_value=1, step=1),
                        "Date": st.column_config.DateColumn(format="DD/MM/YYYY")},

@@ -168,7 +168,7 @@ def _step_classification(result, status: str, notif_id: int, settings: svc.AppSe
     shown = {FIELD_LABELS[k]: (", ".join(v) if isinstance(v, list) else v) for k, v in values.items() if v}
     if shown:
         st.dataframe(pd.DataFrame({"Élément": list(shown), "Valeur proposée": list(shown.values())}),
-                     hide_index=True, use_container_width=True)
+                     hide_index=True, width="stretch")
     if ex.attention_points:
         st.markdown("**Points d'attention relevés**\n" + "\n".join(f"- {p}" for p in ex.attention_points))
 
@@ -252,7 +252,7 @@ def _step_validation(slot, result, notif_id: int, case_id: int, settings: svc.Ap
                "chefs manquants en fin de tableau.")
     lib = chk.library()
     edited = st.data_editor(
-        _adjustment_rows(result), num_rows="dynamic", hide_index=True, use_container_width=True,
+        _adjustment_rows(result), num_rows="dynamic", hide_index=True, width="stretch",
         key=f"adj_{notif_id}",
         column_config={
             "Impôt": st.column_config.SelectboxColumn(options=["IS", "TVA", "RAS", "CVAE", "IR", "Autre"]),

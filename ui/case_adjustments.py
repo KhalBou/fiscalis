@@ -59,7 +59,7 @@ def _table(case_id: int) -> None:
     for c in ("duties", "interest", "penalties", "penalty_rate", "provision"):
         df[c] = pd.to_numeric(df[c], errors="coerce")
     edited = st.data_editor(
-        df, num_rows="dynamic", hide_index=True, use_container_width=True, key="adjustments",
+        df, num_rows="dynamic", hide_index=True, width="stretch", key="adjustments",
         column_config={
             "id": None,
             "title": st.column_config.TextColumn("Chef de redressement", required=True),
@@ -123,7 +123,7 @@ def _tracking(case_id: int, today: date) -> None:
          for _, title, stages in chefs],
         columns=["Chef de redressement", *[STAGE_SHORT[s] for s in STAGES]],
     )
-    st.dataframe(matrix, hide_index=True, use_container_width=True)
+    st.dataframe(matrix, hide_index=True, width="stretch")
     if any(not stages for _, _, stages in chefs) and st.button(
             "Ouvrir le suivi au stade de la proposition de rectification", icon=":material/flag:",
             help="Crée l'étape « Proposition de rectification » (maintenu, droits du tableau) pour les chefs sans "
@@ -195,7 +195,7 @@ def _risk(case_id: int, settings: svc.AppSettings) -> None:
         else "—",
         "Risque attendu (€)": float(line.expected_risk), "Montant le plus probable (€)": float(line.most_likely),
         "Provision (€)": float(line.provision) if line.provision is not None else None,
-    } for line in summary.lines]), hide_index=True, use_container_width=True, column_config={
+    } for line in summary.lines]), hide_index=True, width="stretch", column_config={
         c: st.column_config.NumberColumn(format="%.0f €") for c in ("Enjeu (€)", "Risque attendu (€)",
                                                                      "Montant le plus probable (€)", "Provision (€)")})
     st.caption("IFRIC 23 admet deux méthodes (valeur attendue ou montant le plus probable) ; le choix de la méthode, "

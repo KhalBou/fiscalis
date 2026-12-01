@@ -158,7 +158,7 @@ def document_card(doc_id: int, key: str, *, snippet: str | None = None, show_cas
                     first = int(st.number_input(f"Première page affichée (sur {total})", 1, total, 1,
                                                 key=f"pg_{key}")) - 1
                 for png in _preview(path, d["sha256"], first, 3):
-                    st.image(png, use_container_width=True)
+                    st.image(png, width="stretch")
 
         if len(all_versions) > 1:
             st.caption("Versions : " + " · ".join(

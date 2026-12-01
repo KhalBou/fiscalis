@@ -53,7 +53,7 @@ st.caption(f"{len(rows)} entrée(s) (2 000 au plus). Le journal est alimenté au
            "il n'est pas modifiable depuis l'application.")
 if rows:
     df = pd.DataFrame(rows)
-    st.dataframe(df, hide_index=True, use_container_width=True,
+    st.dataframe(df, hide_index=True, width="stretch",
                  column_config={"Date": st.column_config.DatetimeColumn(format="DD/MM/YYYY HH:mm:ss"),
                                 "Détail": st.column_config.TextColumn(width="large")})
     st.download_button("Exporter (CSV)", data=df.to_csv(index=False, sep=";").encode("utf-8-sig"),

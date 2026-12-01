@@ -102,8 +102,9 @@ def add_document(
         notes=notes,
     )
     if adjustment_ids:
-        doc.adjustments = list(session.scalars(select(Adjustment).where(Adjustment.id.in_(adjustment_ids),
-                                                                         Adjustment.case_id == case.id)))
+        with session.no_autoflush:  # la pièce n'est pas encore dans la session
+            doc.adjustments = list(session.scalars(select(Adjustment).where(Adjustment.id.in_(adjustment_ids),
+                                                                             Adjustment.case_id == case.id)))
     session.add(doc)
     session.flush()
     _index(session, doc)

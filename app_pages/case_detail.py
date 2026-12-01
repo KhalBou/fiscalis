@@ -118,8 +118,8 @@ with db() as session:
             ("Conseil externe", case.external_counsel or "—"),
             ("Ouvert le", cal.format_date_fr(case.opened_on)),
         ]
-        ui.card("".join(f'<div class="fx-small"><span class="fx-muted">{k} : </span>{escape(v)}</div>'
-                        for k, v in info))
+        ui.card('<div class="fx-info">' + "".join(f'<div><div class="k">{escape(k)}</div><div class="v">{escape(v)}'
+                                                  "</div></div>" for k, v in info) + "</div>")
 
         with st.expander("Profil pour les délais conditionnels (L. 52, L. 57 A, L. 62, L. 64)"):
             with st.form("profile"):
@@ -190,7 +190,7 @@ with db() as session:
         actors = pd.DataFrame([{"Rôle": a.role, "Nom": a.name, "Organisation": a.organisation or "",
                                 "E-mail": a.email or "", "Téléphone": a.phone or ""} for a in case.actors])
         if not actors.empty:
-            st.dataframe(actors, hide_index=True, use_container_width=True)
+            st.dataframe(actors, hide_index=True, width="stretch")
         with st.form("actor"):
             c1, c2, c3 = st.columns(3)
             role = c1.selectbox("Rôle", ["Vérificateur", "Inspecteur principal", "Inspecteur divisionnaire",

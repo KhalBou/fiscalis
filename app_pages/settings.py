@@ -104,7 +104,7 @@ with tab_rules:
     only_unconfirmed = st.toggle("Afficher seulement les règles à confirmer")
     if only_unconfirmed:
         df = df[df["Statut"] == "à confirmer"]
-    st.dataframe(df, hide_index=True, use_container_width=True)
+    st.dataframe(df, hide_index=True, width="stretch")
 
 with tab_edit:
     st.warning("Toute modification est validée (aucune règle sans source datée), exige un commentaire et est "
@@ -175,7 +175,7 @@ with tab_users:
     current["Actif"] = current["Actif"].astype(bool)
     current["Récapitulatif"] = current["Récapitulatif"].astype(bool)
     edited = st.data_editor(
-        current, num_rows="dynamic", hide_index=True, use_container_width=True, key="users_editor",
+        current, num_rows="dynamic", hide_index=True, width="stretch", key="users_editor",
         disabled=["Dernière connexion"],
         column_config={"Rôle": st.column_config.SelectboxColumn(options=list(ROLE_LABELS.values()), required=True),
                        "E-mail": st.column_config.TextColumn(required=True),

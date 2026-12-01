@@ -78,14 +78,17 @@ def page_header(title: str, *crumbs: str, action: bool = True) -> None:
     identity = st.session_state.get("identity")
     if action and (identity is None or can_edit(identity.role)):
         with right:
-            if st.button("Nouvelle notification", icon=":material/add:", type="primary", use_container_width=True):
+            if st.button("Nouvelle notification", icon=":material/add:", type="primary", width="stretch"):
                 st.switch_page("app_pages/new_notification.py")
 
 
-def kpi_card(label: str, value: str, sub: str = "", index: int = 0, accent: bool = False) -> None:
+def kpi_card(label: str, value: str, sub: str = "", index: int = 0, accent: bool = False,
+             tone: str | None = None) -> None:
     cls = "fx-card fx-accent" if accent else "fx-card"
+    color = f"var(--fx-{tone})" if tone else ("var(--fx-accent)" if accent else "var(--fx-ink)")
     html(
-        f'<div class="{cls}" style="--i:{index}"><div class="fx-kpi-label">{escape(label)}</div>'
+        f'<div class="{cls}" style="--i:{index};--fx-tone:{color}"><div class="fx-kpi-top">'
+        f'<div class="fx-kpi-label">{escape(label)}</div><span class="fx-kpi-dot"></span></div>'
         f'<div class="fx-kpi-value fx-num">{escape(value)}</div>'
         f'<div class="fx-kpi-sub">{escape(sub)}</div></div>'
     )

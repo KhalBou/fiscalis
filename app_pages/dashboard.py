@@ -8,6 +8,7 @@ import streamlit as st
 
 from core.deadlines import calendar_fr as cal
 from core.deadlines.engine import DeadlineStatus, days_left
+from db import adjustments as adj_svc
 from db import analysis
 from db import checklists as chk
 from db import services as svc
@@ -35,6 +36,7 @@ with db() as session:
     ]
     breakdown = svc.stake_breakdown(cases)
     total_stake = sum(svc.case_stake(c)["total"] for c in cases)
+    total_expected = sum(float(adj_svc.case_risk(session, c).total_expected) for c in cases)
     pending_rows = [(n.id, n.case.reference, n.title) for n in pending]
     to_analyse = [(n.case.reference, n.title) for n in analysis.pending_analyses(session)]
     late_items = [(i.target_date, i.label, i.case.reference, i.adjustment.title if i.adjustment else None,
@@ -44,23 +46,28 @@ with db() as session:
 limits = [r for r in rows if r["kind"] == "limite" and not r["done"] and r["display"] is not None]
 within_7 = [r for r in limits if days_left(r["display"], TODAY) <= 7]
 
-# --- Trois cartes ------------------------------------------------------------------------------
-c1, c2, c3 = st.columns(3)
+# --- Indicateurs ---------------------------------------------------------------------------------
+c1, c2, c3, c4 = st.columns(4)
 with c1:
     late = sum(1 for r in within_7 if r["display"] < TODAY)
     ui.kpi_card("Échéances à 7 jours", str(len(within_7)),
-                f"dont {late} dépassée(s)" if late else "dates de sécurité", index=0)
+                f"dont {late} dépassée(s)" if late else "dates de sécurité", index=0,
+                tone="danger" if within_7 else "ok")
 with c2:
     ui.kpi_card("Dossiers actifs", str(n_cases), "contrôles et contentieux", index=1)
 with c3:
-    ui.kpi_card("Enjeu total contesté", ui.euros(total_stake), "droits, intérêts et pénalités", index=2)
+    ui.kpi_card("Enjeu total contesté", ui.euros(total_stake), "droits, intérêts et pénalités", index=2,
+                tone="warn")
+with c4:
+    ui.kpi_card("Risque attendu", ui.euros(total_expected), "pondéré par la probabilité de succès", index=3,
+                accent=True)
 
 # --- Information prioritaire : la prochaine échéance -------------------------------------------
 upcoming_limits = sorted((r for r in limits if r["display"] >= TODAY), key=lambda r: r["display"])
 if upcoming_limits:
     nxt = upcoming_limits[0]
     ui.next_deadline_card(nxt["label"], f'{nxt["case"]} · {nxt["entity"]}', nxt["display"], nxt["legal"], TODAY,
-                          nxt["to_confirm"], index=3)
+                          nxt["to_confirm"], index=4)
     if st.button("Ouvrir le dossier", key="open_next", icon=":material/arrow_forward:", type="tertiary"):
         open_case(nxt["case_id"])
 elif not rows:
@@ -114,7 +121,8 @@ with right:
         items_sorted = sorted(data.items(), key=lambda kv: kv[1])
         fig = go.Figure(go.Bar(
             x=[v for _, v in items_sorted], y=[k for k, _ in items_sorted], orientation="h",
-            marker_color=pal["ink"], text=[ui.euros(v) for _, v in items_sorted], textposition="auto",
+            marker=dict(color=pal["ink"], cornerradius=8), text=[ui.euros(v) for _, v in items_sorted],
+            textposition="auto",
             hovertemplate="%{y} : %{text}<extra></extra>",
         ))
         fig.update_layout(height=max(180, 46 * len(items_sorted) + 60), margin=dict(l=0, r=10, t=10, b=10),
@@ -122,7 +130,7 @@ with right:
                           font=dict(family="Inter, sans-serif", color=pal["ink"]),
                           xaxis=dict(showgrid=True, gridcolor=pal["border"], zeroline=False, showticklabels=False),
                           yaxis=dict(showgrid=False))
-        st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
+        st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
     else:
         st.caption("Aucun chef de redressement contesté n'est encore saisi.")
 
@@ -159,6 +167,6 @@ if timeline:
                    tickformat="%d/%m"),
         yaxis=dict(showgrid=False, type="category"),
     )
-    st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
+    st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
 else:
     st.caption("Aucune échéance dans les 90 prochains jours.")
