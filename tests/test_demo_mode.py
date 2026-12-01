@@ -43,3 +43,16 @@ def test_base_de_demo_par_version(monkeypatch):
     monkeypatch.setenv("FISCALIS_DATABASE_URL", "sqlite:///autre.db")
     configure_demo_storage()  # une base imposée n'est jamais remplacée
     assert os.environ["FISCALIS_DATABASE_URL"] == "sqlite:///autre.db"
+
+
+def test_mode_demo_par_defaut_sur_community_cloud(monkeypatch):
+    import ui.state as state
+
+    monkeypatch.delenv("FISCALIS_DEMO", raising=False)
+    monkeypatch.setattr(state, "on_community_cloud", lambda: True)
+    assert state.demo_mode()
+    monkeypatch.setenv("FISCALIS_DEMO", "0")
+    assert not state.demo_mode()
+    monkeypatch.delenv("FISCALIS_DEMO")
+    monkeypatch.setattr(state, "on_community_cloud", lambda: False)
+    assert not state.demo_mode()

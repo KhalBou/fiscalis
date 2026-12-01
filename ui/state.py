@@ -6,6 +6,7 @@ import os
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import date, datetime
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import streamlit as st
@@ -59,15 +60,26 @@ def editable() -> bool:
     return can_edit(identity().role)
 
 
+COMMUNITY_CLOUD_ROOT = "/mount/src/"  # emplacement des dépôts sur Streamlit Community Cloud
+
+
+def on_community_cloud() -> bool:
+    return str(Path(__file__).resolve()).startswith(COMMUNITY_CLOUD_ROOT)
+
+
 def demo_mode() -> bool:
-    """Mode démonstration (Streamlit Community Cloud) : FISCALIS_DEMO=1, en variable ou en secret."""
+    """Mode démonstration : FISCALIS_DEMO=1, en variable ou en secret. Sur Streamlit Community Cloud, actif par
+    défaut (aucune donnée réelle ne doit y être déposée) ; FISCALIS_DEMO=0 le désactive explicitement."""
     value = os.environ.get("FISCALIS_DEMO", "")
     if not value:
         try:
             value = str(st.secrets.get("FISCALIS_DEMO", ""))
         except Exception:
             value = ""
-    return value.strip().lower() in ("1", "true", "oui", "yes")
+    value = value.strip().lower()
+    if not value:
+        return on_community_cloud()
+    return value in ("1", "true", "oui", "yes")
 
 
 def configure_demo_storage() -> None:

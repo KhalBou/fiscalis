@@ -72,7 +72,7 @@ tests/                  pytest ; tests/test_deadlines.py = cas de test juridique
   changement de schéma ; l'index plein texte `documents_fts` (FTS5) est géré hors ORM.
 - Variables d'environnement : `FISCALIS_DATABASE_URL`, `FISCALIS_UPLOADS_DIR`, `FISCALIS_RULES_DIR`,
   `FISCALIS_AI_DISABLED=1` (coupe l'IA pour tout le serveur), `FISCALIS_DEMO=1` (démonstration :
-  données fictives chargées si la base est vide, bandeau d'avertissement ; Community Cloud ; sans base imposée,
+  données fictives chargées si la base est vide, bandeau d'avertissement ; actif par défaut sur Community Cloud, `FISCALIS_DEMO=0` pour l'en exclure ; sans base imposée,
   `data/demo_vN.db` où N = `DEMO_VERSION` de scripts/seed_demo.py, à incrémenter à chaque évolution de l'exemple), `ANTHROPIC_API_KEY` (ou
   `.streamlit/secrets.toml`, jamais versionné), `FISCALIS_ADMIN_EMAILS` (administrateurs d'amorçage),
   `FISCALIS_SMTP_*` et `FISCALIS_DIGEST_*` (récapitulatif) — voir `.env.example`.
