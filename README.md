@@ -13,6 +13,19 @@ Dépôt extrait le 01/12/2026 du dépôt de veille fiscale (historique conservé
 
 Voir `CLAUDE.md` (architecture et règles) et `docs/DECISIONS_JURIDIQUES.md` (choix de computation).
 
+## Démonstration sur Streamlit Community Cloud (données fictives uniquement)
+
+1. Sur https://share.streamlit.io, connectez votre compte GitHub (autorisez l'accès aux dépôts privés).
+2. **Create app** → *Deploy a public app from GitHub* : dépôt `KhalBou/fiscalis`, branche `main`,
+   fichier principal `app.py`.
+3. **Advanced settings** : Python 3.11 ; dans **Secrets**, collez le contenu de
+   `.streamlit/secrets.toml.example` (au minimum `FISCALIS_DEMO = "1"`).
+4. **Deploy**.
+
+En mode démonstration, les données fictives sont chargées à chaque démarrage (le disque de Community
+Cloud est effacé à chaque redémarrage) et un bandeau rappelle qu'aucune donnée réelle ne doit être
+saisie (règle de confidentialité n° 4). `packages.txt` installe une police Unicode pour les PDF.
+
 ## Démarrage depuis le navigateur (GitHub Codespaces — données fictives uniquement)
 
 Sur la page du dépôt GitHub : bouton **Code** → onglet **Codespaces** → **Create codespace on main**.

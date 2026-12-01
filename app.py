@@ -5,11 +5,16 @@ import streamlit as st
 st.set_page_config(page_title="Fiscalis", page_icon=":material/balance:", layout="wide")
 
 from ui.components import footer  # noqa: E402
-from ui.state import bootstrap  # noqa: E402
+from ui.state import bootstrap, demo_mode  # noqa: E402
 from ui.theme import inject_theme  # noqa: E402
 
 bootstrap()
 inject_theme()
+
+if demo_mode():
+    st.warning("Démonstration — données fictives uniquement. Ne saisissez et ne déposez aucune donnée réelle : "
+               "cette instance est hébergée hors de votre infrastructure et son contenu est effacé à chaque "
+               "redémarrage.", icon=":material/science:")
 
 pages = [
     st.Page("app_pages/dashboard.py", title="Tableau de bord", icon=":material/space_dashboard:", default=True),

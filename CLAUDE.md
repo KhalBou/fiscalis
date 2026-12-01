@@ -61,7 +61,8 @@ tests/                  pytest ; tests/test_deadlines.py = cas de test juridique
 - Base SQLite dans `data/`, fichiers dans `uploads/` (jamais versionnés). Migrations Alembic pour tout
   changement de schéma ; l'index plein texte `documents_fts` (FTS5) est géré hors ORM.
 - Variables d'environnement : `FISCALIS_DATABASE_URL`, `FISCALIS_UPLOADS_DIR`, `FISCALIS_RULES_DIR`,
-  `FISCALIS_AI_DISABLED=1` (coupe l'IA pour tout le serveur), `ANTHROPIC_API_KEY` (ou
+  `FISCALIS_AI_DISABLED=1` (coupe l'IA pour tout le serveur), `FISCALIS_DEMO=1` (démonstration :
+  données fictives chargées si la base est vide, bandeau d'avertissement ; Community Cloud), `ANTHROPIC_API_KEY` (ou
   `.streamlit/secrets.toml`, jamais versionné).
 - IA : modèle `claude-opus-5-5` via `client.beta.messages.parse` (sortie validée par Pydantic,
   repli serveur `fallbacks="default"`). Jamais d'appel sans clic explicite, texte pseudonymisé,

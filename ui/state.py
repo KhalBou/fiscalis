@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import date, datetime
@@ -41,8 +42,30 @@ def db() -> Iterator[Session]:
         session.close()
 
 
+def demo_mode() -> bool:
+    """Mode démonstration (Streamlit Community Cloud) : FISCALIS_DEMO=1, en variable ou en secret."""
+    value = os.environ.get("FISCALIS_DEMO", "")
+    if not value:
+        try:
+            value = str(st.secrets.get("FISCALIS_DEMO", ""))
+        except Exception:
+            value = ""
+    return value.strip().lower() in ("1", "true", "oui", "yes")
+
+
+@st.cache_resource(show_spinner="Chargement des données de démonstration fictives…")
+def _demo_data_loaded() -> bool:
+    """Une fois par démarrage du serveur : le disque de Community Cloud est effacé à chaque redémarrage."""
+    from scripts.seed_demo import ensure_demo_data
+
+    with db() as session:
+        return ensure_demo_data(session, today())
+
+
 def bootstrap() -> svc.AppSettings:
     """À appeler en tête de chaque exécution : schéma à jour, utilisateur courant pour l'audit."""
+    if demo_mode():
+        _demo_data_loaded()
     with db() as session:
         settings = svc.get_settings(session)
     current_user.set(settings.user_name)

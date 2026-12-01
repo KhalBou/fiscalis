@@ -191,6 +191,15 @@ def seed(session, today: date) -> None:
     analysis.start_analysis(session, vc, "reponse_observations.pdf", letter, user="Démo")
 
 
+def ensure_demo_data(session, today: date) -> bool:
+    """Charge les données fictives si la base ne contient aucun dossier (mode démonstration)."""
+    if session.scalar(select(func.count(Case.id))):
+        return False
+    current_user.set("Démonstration")
+    seed(session, today)
+    return True
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--reset", action="store_true", help="supprime la base de démonstration avant de la recréer")
