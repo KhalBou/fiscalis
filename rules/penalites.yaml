@@ -1,0 +1,42 @@
+# Référentiel des intérêts de retard et majorations (calculateurs).
+# Chaque valeur porte sa source et sa date de vérification (règle non négociable n° 1).
+# Textes relus sur Légifrance le 01/12/2026 ; doctrine : BOI-CF-INF-10-10-20 (version du 07/07/2021).
+
+version: 1
+mis_a_jour_le: 2026-12-01
+
+interet_retard:
+  taux_mensuel_pct: 0.20
+  sources:
+    - {ref: "CGI art. 1727, III", url: "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051213330", verifie_le: 2026-12-01, statut: a_verifier}
+  note: "Légifrance signale l'article 1727 en « abrogation différée » (version en vigueur depuis le 16/02/2025) : vérifier la version applicable à la période de calcul."
+  reductions:
+    - {code: L62, libelle: "Régularisation en cours de contrôle (LPF L. 62) : 70 % de l'intérêt de retard", coefficient: 0.70,
+       sources: [{ref: "LPF L. 62", url: "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000037312536", verifie_le: 2026-12-01, statut: verifie}]}
+    - {code: V1727, libelle: "Déclaration rectificative spontanée (CGI art. 1727, V) : réduction de 50 %", coefficient: 0.50,
+       sources: [{ref: "CGI art. 1727, V", verifie_le: 2026-12-01, statut: a_verifier}]}
+  points_arret:
+    - {code: mois_pr, libelle: "Dernier jour du mois de la proposition de rectification",
+       note: "Lorsqu'il est fait application de l'article 1728 ou 1729 ; la période entre la PR et la mise en recouvrement est neutralisée.",
+       sources: [{ref: "CGI art. 1727, IV, 3 et 4 ; BOI-CF-INF-10-10-20 § 110 et 130", verifie_le: 2026-12-01, statut: verifie}]}
+    - {code: mois_depot, libelle: "Dernier jour du mois du dépôt de la déclaration rectificative ou de régularisation",
+       note: "Déclaration rectificative, notamment V de l'article 1727 ou régularisation L. 62.",
+       sources: [{ref: "BOI-CF-INF-10-10-20 § 120", verifie_le: 2026-12-01, statut: verifie}]}
+    - {code: mois_paiement, libelle: "Dernier jour du mois du paiement (principe)",
+       sources: [{ref: "CGI art. 1727, IV, 1 ; BOI-CF-INF-10-10-20 § 60", verifie_le: 2026-12-01, statut: verifie}]}
+
+majorations:
+  - {code: "1728_a", libelle: "Défaut ou retard de déclaration — sans mise en demeure ou dépôt dans les 30 jours de la mise en demeure", taux_pct: 10,
+     sources: [{ref: "CGI art. 1728, 1, a", url: "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053546784", verifie_le: 2026-12-01, statut: verifie}]}
+  - {code: "1728_b", libelle: "Défaut ou retard de déclaration — pas de dépôt dans les 30 jours de la mise en demeure", taux_pct: 40,
+     sources: [{ref: "CGI art. 1728, 1, b", url: "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053546784", verifie_le: 2026-12-01, statut: verifie}]}
+  - {code: "1728_c", libelle: "Défaut de déclaration — découverte d'une activité occulte", taux_pct: 80,
+     sources: [{ref: "CGI art. 1728, 1, c", url: "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053546784", verifie_le: 2026-12-01, statut: verifie}]}
+  - {code: "1729_a", libelle: "Insuffisance de déclaration — manquement délibéré", taux_pct: 40,
+     sources: [{ref: "CGI art. 1729, a", url: "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000020051904", verifie_le: 2026-12-01, statut: verifie}]}
+  - {code: "1729_b", libelle: "Abus de droit (LPF L. 64)", taux_pct: 80,
+     sources: [{ref: "CGI art. 1729, b", url: "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000020051904", verifie_le: 2026-12-01, statut: verifie}]}
+  - {code: "1729_b_reduit", libelle: "Abus de droit — contribuable ni initiateur principal ni principal bénéficiaire", taux_pct: 40,
+     sources: [{ref: "CGI art. 1729, b, in fine", url: "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000020051904", verifie_le: 2026-12-01, statut: verifie}]}
+  - {code: "1729_c", libelle: "Manœuvres frauduleuses ou dissimulation d'une partie du prix", taux_pct: 80,
+     sources: [{ref: "CGI art. 1729, c", url: "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000020051904", verifie_le: 2026-12-01, statut: verifie}]}
