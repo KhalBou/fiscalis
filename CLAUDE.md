@@ -39,20 +39,25 @@ core/documents.py       GED : catégories, SHA-256, extraction de texte, requêt
 core/checklist.py       bibliothèque des pièces par nature de chef, dates cibles
 core/penalties.py       intérêt de retard (1727), majorations (1728, 1729), risque (rules/penalites.yaml)
 core/adjustments.py     suivi des chefs par étape (PR → CE) et alertes de cohérence
+core/letters.py         modèles de courriers (catalogue, champs {{…}}, génération Word)
+core/digest.py          contenu du récapitulatif quotidien ; core/auth.py : rôles et droits
 core/analysis/          analyse des notifications : classifier.py (règles locales), ai.py (Claude,
                         optionnel, pseudonymisation), schemas.py (Pydantic)
-core/exports/           exports (bordereau .docx / PDF, classeurs Excel)
+core/exports/           exports (bordereau .docx / PDF, classeurs Excel, calendrier .ics)
 db/                     SQLAlchemy 2.x (models.py, session.py) + journal d'audit ; Alembic
   services.py           dossiers, notifications, génération des échéances, paramètres
   ged.py                dépôt, versions, intégrité, recherche plein texte, bordereaux
   checklists.py         pièces à fournir ; referentials.py : édition des YAML avec historique
   analysis.py           parcours dépôt → classification → validation humaine → génération
   adjustments.py        étapes des chefs, alertes, risque du dossier
+  users.py, letters.py  utilisateurs et identité ; contexte de fusion des courriers
 rules/                  référentiels YAML (délais, pièces par chef, types de notification, pénalités)
-ui/                     theme.py, components.py, ged_widgets.py, case_ged.py, case_adjustments.py,
-                        analysis_flow.py, state.py
+ui/                     theme.py, components.py, auth.py, state.py, ged_widgets.py, case_ged.py,
+                        case_adjustments.py, case_letters.py, calendar_export.py, analysis_flow.py
+templates/courriers/    modèles Word versionnés (scripts/build_letter_templates.py)
 uploads/                fichiers déposés (par dossier et empreinte) — jamais versionné
-scripts/                seed_demo.py (données fictives), puis daily_digest.py (itération 5)
+scripts/                seed_demo.py (données fictives), daily_digest.py (récapitulatif, SMTP interne)
+Dockerfile, docker-compose.yml   déploiement interne (services app et digest)
 tests/                  pytest ; tests/test_deadlines.py = cas de test juridiques obligatoires
 ```
 
@@ -67,7 +72,12 @@ tests/                  pytest ; tests/test_deadlines.py = cas de test juridique
 - Variables d'environnement : `FISCALIS_DATABASE_URL`, `FISCALIS_UPLOADS_DIR`, `FISCALIS_RULES_DIR`,
   `FISCALIS_AI_DISABLED=1` (coupe l'IA pour tout le serveur), `FISCALIS_DEMO=1` (démonstration :
   données fictives chargées si la base est vide, bandeau d'avertissement ; Community Cloud), `ANTHROPIC_API_KEY` (ou
-  `.streamlit/secrets.toml`, jamais versionné).
+  `.streamlit/secrets.toml`, jamais versionné), `FISCALIS_ADMIN_EMAILS` (administrateurs d'amorçage),
+  `FISCALIS_SMTP_*` et `FISCALIS_DIGEST_*` (récapitulatif) — voir `.env.example`.
+- Accès : section `[auth]` des secrets → connexion OIDC obligatoire (`st.login`) et rôles
+  admin / fiscaliste / lecteur ; sans elle, mode poste local (administrateur). La lecture seule des
+  lecteurs est imposée par `session.info["read_only"]` (refus avant tout enregistrement).
+- Toute écriture de l'interface passe par `ui.state.db()` (transaction, lecture seule, audit).
 - IA : modèle `claude-opus-5-5` via `client.beta.messages.parse` (sortie validée par Pydantic,
   repli serveur `fallbacks="default"`). Jamais d'appel sans clic explicite, texte pseudonymisé,
   envoi tracé dans la chronologie, aucune date de réception demandée au modèle ni pré-remplie.

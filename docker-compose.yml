@@ -1,0 +1,32 @@
+# Déploiement sur un serveur interne : application + récapitulatif quotidien par e-mail.
+#   docker compose up -d --build
+# Configuration : fichier .env (jamais versionné) et .streamlit/secrets.toml (authentification).
+services:
+  app:
+    build: .
+    image: fiscalis:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8501:8501"   # exposé derrière le proxy inverse HTTPS de l'organisation
+    env_file:
+      - .env
+    volumes:
+      - fiscalis-data:/app/data
+      - fiscalis-uploads:/app/uploads
+      - ./.streamlit/secrets.toml:/app/.streamlit/secrets.toml:ro
+
+  digest:
+    image: fiscalis:latest
+    depends_on:
+      - app
+    restart: unless-stopped
+    command: ["python", "scripts/daily_digest.py", "--daily-at", "07:30"]
+    env_file:
+      - .env
+    volumes:
+      - fiscalis-data:/app/data
+      - fiscalis-uploads:/app/uploads
+
+volumes:
+  fiscalis-data:
+  fiscalis-uploads:

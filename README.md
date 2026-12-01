@@ -13,6 +13,40 @@ Dépôt extrait le 01/12/2026 du dépôt de veille fiscale (historique conservé
 
 Voir `CLAUDE.md` (architecture et règles) et `docs/DECISIONS_JURIDIQUES.md` (choix de computation).
 
+## Déploiement sur un serveur interne (Docker)
+
+```bash
+cp .env.example .env                                   # SMTP, administrateurs d'amorçage
+cp .streamlit/secrets.toml.example .streamlit/secrets.toml   # authentification (section [auth])
+docker compose up -d --build
+```
+
+- `app` : l'application, sur le port 8501 de la machine (à placer derrière le proxy inverse HTTPS
+  de l'organisation). Base et pièces dans les volumes `fiscalis-data` et `fiscalis-uploads` :
+  à inclure dans les sauvegardes.
+- `digest` : récapitulatif quotidien des échéances à 07:30 (heure de Paris), envoyé par le serveur
+  SMTP interne aux utilisateurs abonnés. Aperçu sans envoi :
+  `docker compose run --rm digest python scripts/daily_digest.py --dry-run`.
+- Sans Docker, l'équivalent par cron :
+  `30 7 * * 1-5 cd /opt/fiscalis && .venv/bin/python scripts/daily_digest.py`.
+
+Le récapitulatif ne passe pas par GitHub Actions : la base ne quitte jamais le serveur (règle n° 4).
+
+### Authentification et rôles
+
+- Sans section `[auth]` dans `.streamlit/secrets.toml` : **mode poste local**, sans connexion
+  (administrateur unique).
+- Avec un fournisseur OIDC (Microsoft Entra ID, Google…) : connexion obligatoire (`st.login`).
+  Les administrateurs d'amorçage (`FISCALIS_ADMIN_EMAILS`) ouvrent l'accès aux autres comptes dans
+  **Paramètres → Utilisateurs** : administrateur, fiscaliste (modification des dossiers) ou lecteur
+  (consultation seule, imposée au niveau de la base). Toute action est tracée dans le **Journal
+  d'audit**.
+
+### Courriers
+
+Huit modèles Word dans `templates/courriers/` (champs `{{…}}`), retouchables dans Word.
+`python scripts/build_letter_templates.py --force` régénère les modèles d'origine.
+
 ## Démonstration sur Streamlit Community Cloud (données fictives uniquement)
 
 1. Sur https://share.streamlit.io, connectez votre compte GitHub (autorisez l'accès aux dépôts privés).
@@ -67,4 +101,6 @@ ruff check . && mypy
 - **Itération 4 (chefs de redressement et calculateurs)** : suivi de chaque chef par étape (PR →
   Conseil d'État) avec alertes de cohérence, intérêt de retard et majorations sourcés, risque
   résiduel par chef et par portefeuille, exports Excel.
-- Itération suivante : courriers, ICS, digest e-mail, authentification et Dockerfile (5).
+- **Itération 5 (courriers, rappels, accès, déploiement)** : huit modèles de courriers Word,
+  export de calendrier .ics, récapitulatif quotidien par e-mail (SMTP interne), connexion OIDC et
+  rôles, journal d'audit consultable, Dockerfile et docker compose.

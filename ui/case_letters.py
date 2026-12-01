@@ -24,7 +24,8 @@ def render(case_id: int, today: date) -> None:
                "templates/courriers/ et peuvent être retouchés dans Word (champs {{…}}).")
     code = st.selectbox("Modèle", [t.code for t in TEMPLATES], format_func=lambda c: TEMPLATES_BY_CODE[c].title)
     template = TEMPLATES_BY_CODE[code]
-    st.markdown(f"{template.description}  \n*Références : {template.legal_refs}*")
+    refs = template.legal_refs.replace("*", "\\*")  # « R*57-1 » : astérisque littéral, pas d'italique
+    st.markdown(f"{template.description}  \nRéférences : {refs}")
 
     with db() as session:
         case = session.get(Case, case_id)
@@ -38,7 +39,8 @@ def render(case_id: int, today: date) -> None:
         values = dict(context.values)
         cols = st.columns(2)
         for index, key in enumerate(sorted(used, key=EDITABLE_FIELDS.index)):
-            values[key] = cols[index % 2].text_input(FIELD_LABELS[key].capitalize(), value=values.get(key, ""),
+            label = FIELD_LABELS[key]
+            values[key] = cols[index % 2].text_input(label[:1].upper() + label[1:], value=values.get(key, ""),
                                                      key=f"lf_{code}_{key}")
         selected = st.multiselect("Chefs de redressement repris", chef_titles, default=chef_titles,
                                   help="Chefs contestés du dossier ; décochez ceux qui ne sont pas concernés.")

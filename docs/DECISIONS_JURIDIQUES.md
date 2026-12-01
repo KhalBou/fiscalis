@@ -96,3 +96,16 @@ BOI-CF-IOR-10-30 § 180) ; imposition excédant les bases proposées (BOI-CF-IOR
 Simulateur de risque : probabilités de succès par défaut (faible 25 %, moyenne 50 %, forte 75 %)
 **purement indicatives et paramétrables** ; deux lectures IFRIC 23 (valeur attendue, montant le plus
 probable) ; un chef sans probabilité est retenu pour son enjeu total.
+
+## Itération 5 (01/12/2026)
+
+- **Récapitulatif quotidien** : exécuté sur le serveur interne (cron ou service `digest`) et envoyé par
+  le SMTP de l'organisation, et non par GitHub Actions comme envisagé dans le prompt initial : la base
+  ne quitte jamais le serveur (règle n° 4).
+- **Courriers** : contenus obligatoires repris des textes relus le 01/12/2026 — prorogation reçue avant
+  l'expiration du délai initial (L. 57 al. 2) ; sursis expressément demandé avec le montant ou les
+  bases du dégrèvement, garanties au-delà du seuil réglementaire (L. 277 ; seuil R*277-1 à vérifier) ;
+  réclamation : imposition contestée, exposé sommaire des moyens, conclusions, signature, avis joint
+  (R*197-3 ; BOI-CTX-PREA-10-50 § 100) ; contestation des poursuites adressée au chef de service avec
+  toutes justifications utiles (R*281-1). Chaque courrier porte l'avertissement « Projet à relire par
+  un professionnel ».
