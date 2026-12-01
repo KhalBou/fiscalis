@@ -5,3 +5,4 @@ ruff>=0.5
 mypy>=1.10
 types-PyYAML
 types-python-dateutil
+icalendar>=5.0  # tests de l'export .ics
