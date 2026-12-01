@@ -103,8 +103,14 @@ def _diff(obj: Any) -> dict[str, Any]:
     return changes
 
 
+class ReadOnlyError(Exception):
+    """Écriture tentée par un profil en lecture seule."""
+
+
 @event.listens_for(Session, "before_flush")
 def _audit_before_flush(session: Session, _ctx: Any, _instances: Any) -> None:
+    if session.info.get("read_only") and (session.new or session.dirty or session.deleted):
+        raise ReadOnlyError("Profil en lecture seule : aucune modification n'est autorisée.")
     pending: list[tuple[str, Any, dict[str, Any]]] = session.info.setdefault("_audit_pending", [])
     for obj in session.new:
         if not isinstance(obj, AuditLog):

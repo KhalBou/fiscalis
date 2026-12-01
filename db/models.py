@@ -346,6 +346,20 @@ class RuleRevision(Base):
     content_after: Mapped[str] = mapped_column(Text)
 
 
+class User(TimestampMixin, Base):
+    """Utilisateur autorisé (identifié par son e-mail auprès du fournisseur d'identité)."""
+
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(String(200), unique=True)
+    name: Mapped[str | None] = mapped_column(String(200))
+    role: Mapped[str] = mapped_column(String(20), default="fiscaliste")  # admin | fiscaliste | lecteur
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    receives_digest: Mapped[bool] = mapped_column(Boolean, default=True)  # récapitulatif quotidien par e-mail
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+
 class AuditLog(Base):
     """Journal d'audit : qui a créé, modifié ou supprimé quoi, et quand."""
 
