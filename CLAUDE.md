@@ -80,7 +80,7 @@ tests/                  pytest ; tests/test_deadlines.py = cas de test juridique
 ## Commandes
 
 ```bash
-cd fiscalis
+cd fiscalis   # racine du dépôt cloné
 pip install -r requirements-dev.txt
 pytest --cov=core                 # tests + couverture
 ruff check . && mypy              # qualité

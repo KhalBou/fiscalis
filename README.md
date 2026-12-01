@@ -9,12 +9,14 @@ Outil interne de pilotage des contrôles et contentieux fiscaux (nom provisoire)
 Hébergement local ou sur serveur interne uniquement. `data/`, `uploads/` et les bases SQLite ne
 sont jamais versionnés.
 
+Dépôt extrait le 01/12/2026 du dépôt de veille fiscale (historique conservé).
+
 Voir `CLAUDE.md` (architecture et règles) et `docs/DECISIONS_JURIDIQUES.md` (choix de computation).
 
 ## Démarrage (démonstration, données fictives)
 
 ```bash
-cd fiscalis
+cd fiscalis   # racine du dépôt cloné
 pip install -r requirements-dev.txt
 python scripts/seed_demo.py --reset   # base de démonstration fictive dans data/
 streamlit run app.py
